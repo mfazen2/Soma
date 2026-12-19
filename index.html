@@ -1,0 +1,3842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#E2F0ED">
+  <title>Soma · Symptom Log</title>
+  <meta name="description" content="A simple symptom log that saves entries in your browser as JSON.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%231E3F78'/%3E%3Ccircle cx='16' cy='11' r='3.2' fill='%23F8FCFB'/%3E%3Cpath d='M9.5 23c1-4.2 4-6.2 6.5-6.2s5.5 2 6.5 6.2' fill='none' stroke='%23F8FCFB' stroke-width='2.8' stroke-linecap='round'/%3E%3Ccircle cx='23.8' cy='8.2' r='2.2' fill='%238FD6BC'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #E2F0ED;
+      --surface: #FCFEFD;
+      --surface-2: #F1F7F5;
+      --ink: #14263A;
+      --ink-soft: #31495B;
+      --muted: #536A72;
+      --placeholder: #5F777E;
+      --line: #C8DDD9;
+      --line-strong: #3E6392;
+      --pine: #1E3F78;
+      --pine-dark: #142D59;
+      --accent: #C9342F;
+      --accent-dark: #9E2522;
+      --accent-soft: #FBE3E1;
+      --map-bg: #EEF7F3;
+      --map-base: #C9E4D4;
+      --map-hover: #AED9C3;
+      --map-focus: #9FD4B9;
+      --track: #C5D8DD;
+      --shadow-card: 0 1px 2px rgba(16, 38, 64, .04), 0 14px 30px -24px rgba(16, 38, 64, .22);
+      --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      --font-serif: "Iowan Old Style", "Charter", "Bitstream Charter", "Sitka Text", Cambria, ui-serif, Georgia, serif;
+      --radius: 22px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    ::selection { background: #B9D8F2; color: var(--ink); }
+
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    svg { display: block; }
+    [hidden] { display: none !important; }
+
+    :focus-visible {
+      outline: 2px solid var(--pine);
+      outline-offset: 2px;
+    }
+
+    .shell {
+      width: min(100% - 48px, 1100px);
+      margin-inline: auto;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      z-index: 100;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: var(--pine);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      transform: translateY(-160%);
+      transition: transform .15s ease;
+    }
+    .skip-link:focus { transform: translateY(0); }
+
+    /* ---------- Header ---------- */
+
+    .site-header {
+      border-bottom: 1px solid var(--line);
+      background: rgba(252, 254, 253, .6);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 62px;
+      padding: 13px 0;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--ink);
+      text-decoration: none;
+      border-radius: 10px;
+    }
+
+    .brand-mark { width: 28px; height: 28px; flex: none; }
+
+    .brand-name {
+      font-family: var(--font-serif);
+      font-size: 23px;
+      font-weight: 600;
+      letter-spacing: -.022em;
+      line-height: 1;
+    }
+
+    .brand-sub {
+      margin-left: 3px;
+      padding-left: 11px;
+      border-left: 1px solid var(--line-strong);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 550;
+      letter-spacing: .01em;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .about-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 36px;
+      padding: 0 10px 0 14px;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--ink-soft);
+      font-size: 13px;
+      font-weight: 650;
+      line-height: 1;
+      flex: none;
+      transition: background-color .13s ease, border-color .13s ease, color .13s ease;
+    }
+    .about-toggle:hover { border-color: var(--pine); background: var(--surface); color: var(--ink); }
+    .about-toggle[aria-expanded="true"] { border-color: var(--pine); background: var(--pine); color: #FCFEFD; }
+    .about-toggle svg { width: 12px; height: 12px; transition: transform .15s ease; }
+    .about-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+    /* ---------- About panel ---------- */
+
+    .about-panel {
+      margin-top: 24px;
+      padding: 20px 24px 22px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--surface);
+      box-shadow: 0 1px 2px rgba(16, 38, 64, .03);
+    }
+    .about-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 16px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .about-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -.01em;
+      line-height: 1.35;
+    }
+    .about-intro {
+      max-width: 82ch;
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+    .about-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px 24px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+    .about-item h3 {
+      margin: 0 0 3px;
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 650;
+      letter-spacing: .01em;
+      line-height: 1.4;
+    }
+    .about-item p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+
+    /* ---------- Storage notice ---------- */
+
+    .storage-alert {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      margin-top: 22px;
+      padding: 11px 14px;
+      border: 1px solid #E4B5B0;
+      border-radius: 12px;
+      background: #FDF0EF;
+      color: var(--accent-dark);
+      font-size: 13px;
+      font-weight: 550;
+      line-height: 1.5;
+    }
+    .storage-alert svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+
+    /* ---------- Composer card ---------- */
+
+    #new-symptom { scroll-margin-top: 20px; }
+
+    .composer {
+      margin-top: 24px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+    }
+    .about-panel:not([hidden]) + .composer { margin-top: 14px; }
+
+    .composer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 24px;
+      padding: 16px 32px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .composer-title {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -.012em;
+      line-height: 1.25;
+    }
+
+    .now-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--pine);
+      flex: none;
+    }
+
+    .composer-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, .74fr) minmax(0, 1.5fr);
+    }
+
+    /* Body map panel */
+
+    .map-panel {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      padding: 24px 24px 22px;
+      border-right: 1px solid var(--line);
+      background: var(--map-bg);
+    }
+
+    .map-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .map-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .015em;
+    }
+
+    .map-hint {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 999px;
+      background: #D9EAE7;
+    }
+    .seg-btn {
+      min-width: 56px;
+      height: 29px;
+      padding: 0 13px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: 12px;
+      font-weight: 650;
+      letter-spacing: .01em;
+      transition: color .14s ease, background-color .14s ease, box-shadow .14s ease;
+    }
+    .seg-btn:hover { color: var(--ink); }
+    .seg-btn[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(16, 38, 64, .14);
+    }
+
+    .map-stage {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 0 4px;
+      min-height: 0;
+    }
+
+    .body-map {
+      width: 100%;
+      max-width: 190px;
+      height: auto;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .map-shadow { fill: #C2DDD1; opacity: .7; }
+    .body-base { fill: var(--map-base); }
+    .side-mark {
+      fill: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .14em;
+      text-anchor: middle;
+      pointer-events: none;
+    }
+
+    .map-view[data-active="false"] { display: none; }
+
+    .region { cursor: pointer; outline: none; }
+
+    .region .zone {
+      fill: var(--map-base);
+      stroke: var(--map-bg);
+      stroke-width: 3;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+      transition: fill .13s ease;
+    }
+    .region:not(.is-selected):hover .zone { fill: var(--map-hover); }
+    .region.is-selected .zone { fill: var(--accent); }
+    .region:focus-visible .zone {
+      fill: var(--map-focus);
+      stroke: var(--pine);
+      stroke-width: 2.2;
+    }
+    .region.is-selected:focus-visible .zone {
+      fill: var(--accent);
+      stroke: #7E1C19;
+      stroke-width: 2.6;
+    }
+
+    .map-detail {
+      fill: none;
+      stroke: rgba(22, 72, 55, .28);
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      pointer-events: none;
+    }
+
+    .map-readout {
+      display: inline-flex;
+      align-items: center;
+      align-self: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 36px;
+      max-width: 100%;
+      margin-top: 8px;
+      padding: 5px 13px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      background: #E0EEEC;
+      color: var(--ink-soft);
+      font-size: 13px;
+      font-weight: 650;
+      line-height: 1.3;
+      text-align: center;
+      transition: background-color .15s ease, color .15s ease;
+    }
+    .readout-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      border: 1.5px solid #7F9CA2;
+      background: transparent;
+      flex: none;
+    }
+    .map-readout[data-state="preview"] { background: #DDF1E8; color: var(--ink); }
+    .map-readout[data-state="preview"] .readout-dot { border-color: #2F7D62; background: #A9D8C4; }
+    .map-readout[data-state="selected"] {
+      padding-right: 7px;
+      background: var(--accent);
+      color: #FCFEFD;
+    }
+    .map-readout[data-state="selected"] .readout-dot {
+      border-color: #FFD0CC;
+      background: #FFD0CC;
+    }
+    .readout-clear {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      margin: -2px -2px -2px 1px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .13);
+      color: inherit;
+      flex: none;
+      transition: background-color .13s ease;
+    }
+    .readout-clear:hover { background: rgba(255, 255, 255, .26); }
+    .readout-clear svg { width: 12px; height: 12px; }
+
+    /* Form fields */
+
+    .fields {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+      padding: 26px 32px 28px;
+    }
+
+    .field { min-width: 0; }
+    .field-label {
+      display: block;
+      margin-bottom: 7px;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: .01em;
+      line-height: 1.3;
+    }
+    .label-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 7px;
+    }
+    .label-row .field-label { margin-bottom: 0; }
+    .optional {
+      margin-left: 5px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .char-count {
+      color: var(--muted);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .char-count.is-near { color: var(--accent-dark); }
+
+    .control {
+      display: block;
+      width: 100%;
+      height: 48px;
+      padding: 0 14px;
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 15px;
+      line-height: 1.4;
+      transition: border-color .14s ease, box-shadow .14s ease, background-color .14s ease;
+    }
+    .control::placeholder { color: var(--placeholder); opacity: 1; }
+    .control:hover { border-color: #1E3F78; }
+    .control:focus {
+      outline: none;
+      border-color: var(--pine);
+      box-shadow: 0 0 0 3px rgba(30, 63, 120, .16);
+    }
+    .control[aria-invalid="true"] {
+      border-color: var(--accent-dark);
+      background: #FFFAFA;
+    }
+    .control[aria-invalid="true"]:focus {
+      box-shadow: 0 0 0 3px rgba(158, 37, 34, .16);
+    }
+
+    .select-wrap { position: relative; }
+    .select {
+      padding-right: 42px;
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+      text-overflow: ellipsis;
+    }
+    .select.is-empty { color: var(--placeholder); }
+    .select option, .select optgroup { color: var(--ink); }
+    .select optgroup { font-weight: 650; }
+    .select-chevron {
+      position: absolute;
+      top: 50%;
+      right: 14px;
+      width: 16px;
+      height: 16px;
+      color: var(--ink-soft);
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+
+    .field-error {
+      margin: 6px 0 0;
+      color: var(--accent-dark);
+      font-size: 12.5px;
+      font-weight: 550;
+      line-height: 1.4;
+    }
+    .field-hint {
+      margin: 7px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .location-count {
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 550;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .selected-locations {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .location-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 32px;
+      padding: 0 4px 0 10px;
+      border: 1px solid #E4B5B0;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      font-size: 12.5px;
+      font-weight: 650;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .location-chip::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex: none;
+    }
+    .location-remove {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      margin-left: 1px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: inherit;
+      flex: none;
+      transition: background-color .12s ease;
+    }
+    .location-remove:hover { background: rgba(158, 37, 34, .12); }
+    .location-remove svg { width: 10px; height: 10px; }
+
+    /* Symptom picker */
+
+    .symptom-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px 6px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 34px;
+      padding: 0 13px;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--ink-soft);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+      transition: background-color .12s ease, border-color .12s ease, color .12s ease;
+    }
+    .chip:hover {
+      border-color: var(--pine);
+      background: #EDF5F3;
+      color: var(--ink);
+    }
+    .chip[aria-pressed="true"] {
+      border-color: var(--pine);
+      background: var(--pine);
+      color: #FCFEFD;
+    }
+    .chip[aria-pressed="true"]:hover {
+      border-color: var(--pine-dark);
+      background: var(--pine-dark);
+      color: #FCFEFD;
+    }
+
+    .chip-wrap {
+      display: inline-flex;
+      align-items: center;
+      min-height: 34px;
+      max-width: 100%;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      background: var(--surface);
+      transition: background-color .12s ease, border-color .12s ease;
+    }
+    .chip-wrap:hover {
+      border-color: var(--pine);
+      background: #EDF5F3;
+    }
+    .chip-wrap .chip {
+      min-height: 32px;
+      padding: 0 5px 0 13px;
+      border: 0;
+      border-radius: 999px 0 0 999px;
+      background: transparent;
+      color: var(--ink-soft);
+    }
+    .chip-wrap .chip:hover {
+      border-color: transparent;
+      background: transparent;
+      color: var(--ink);
+    }
+    .chip-wrap.is-selected {
+      border-color: var(--pine);
+      background: var(--pine);
+    }
+    .chip-wrap.is-selected:hover { background: var(--pine-dark); border-color: var(--pine-dark); }
+    .chip-wrap.is-selected .chip,
+    .chip-wrap.is-selected .chip:hover {
+      border-color: transparent;
+      background: transparent;
+      color: #FCFEFD;
+    }
+    .chip-remove {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      margin-right: 3px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--muted);
+      flex: none;
+      transition: background-color .12s ease, color .12s ease;
+    }
+    .chip-remove:hover { background: var(--accent-soft); color: var(--accent-dark); }
+    .chip-remove svg { width: 10px; height: 10px; }
+    .chip-wrap.is-selected .chip-remove { color: rgba(252, 254, 253, .82); }
+    .chip-wrap.is-selected .chip-remove:hover { background: rgba(252, 254, 253, .18); color: #FCFEFD; }
+
+    .symptom-custom {
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid var(--line);
+    }
+    .symptom-subhead {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 650;
+      letter-spacing: .08em;
+      line-height: 1.35;
+      text-transform: uppercase;
+    }
+
+    .symptom-add {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .symptom-add .control {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 42px;
+      font-size: 14px;
+    }
+    .btn.btn-add {
+      min-height: 42px;
+      padding: 0 17px;
+      border-color: var(--line-strong);
+      background: var(--surface-2);
+      color: var(--ink);
+      flex: none;
+    }
+    .btn.btn-add:hover { border-color: var(--pine); background: var(--surface); }
+
+    /* Intensity */
+
+    .intensity-readout {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0;
+      padding: 4px 10px 4px 9px;
+      border-radius: 999px;
+      background: var(--level-soft, #E7EEF7);
+      color: var(--level-color, var(--ink-soft));
+      font-size: 12px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+      white-space: nowrap;
+      transition: background-color .15s ease, color .15s ease;
+    }
+    .intensity-readout strong { font-size: 13px; font-weight: 750; }
+    .intensity-readout .readout-word {
+      margin-left: 6px;
+      padding-left: 7px;
+      border-left: 1px solid currentColor;
+      border-left-color: color-mix(in srgb, currentColor 28%, transparent);
+    }
+
+    .range {
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
+      width: 100%;
+      height: 32px;
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+      --t: .4444;
+      --fill: calc(12px + (100% - 24px) * var(--t));
+    }
+    .range::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(to right, var(--level-color, var(--pine)) 0 var(--fill), var(--track) var(--fill) 100%);
+    }
+    .range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      margin-top: -8px;
+      border: 3px solid var(--level-color, var(--pine));
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: 0 2px 6px rgba(16, 38, 64, .2);
+      transition: transform .12s ease;
+    }
+    .range:hover::-webkit-slider-thumb { transform: scale(1.06); }
+    .range:focus { outline: none; }
+    .range:focus-visible::-webkit-slider-thumb {
+      box-shadow: 0 0 0 4px rgba(30, 63, 120, .2), 0 2px 6px rgba(16, 38, 64, .2);
+    }
+    .range::-moz-range-track {
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(to right, var(--level-color, var(--pine)) 0 var(--fill), var(--track) var(--fill) 100%);
+    }
+    .range::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border: 3px solid var(--level-color, var(--pine));
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: 0 2px 6px rgba(16, 38, 64, .2);
+    }
+    .range:focus-visible::-moz-range-thumb {
+      box-shadow: 0 0 0 4px rgba(30, 63, 120, .2), 0 2px 6px rgba(16, 38, 64, .2);
+    }
+
+    .range-scale {
+      display: flex;
+      justify-content: space-between;
+      margin: -2px 2px 0;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.3;
+    }
+
+    /* Notes */
+
+    .textarea {
+      height: auto;
+      min-height: 112px;
+      padding: 11px 14px;
+      line-height: 1.55;
+      resize: vertical;
+    }
+
+    .form-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px 18px;
+      flex-wrap: wrap;
+      margin-top: auto;
+      padding-top: 2px;
+    }
+
+    .save-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.4;
+    }
+    .save-note svg { width: 13px; height: 13px; flex: none; color: var(--pine); }
+    .kbd-tip { white-space: nowrap; }
+    .save-note kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      border: 1px solid var(--line);
+      border-bottom-width: 2px;
+      border-radius: 5px;
+      background: var(--surface-2);
+      color: var(--ink-soft);
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 0 16px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: .005em;
+      line-height: 1.2;
+      white-space: nowrap;
+      transition: background-color .14s ease, border-color .14s ease, color .14s ease, transform .14s ease, opacity .14s ease;
+    }
+    .btn svg { width: 15px; height: 15px; flex: none; }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: .42; }
+
+    .btn-primary {
+      min-height: 46px;
+      padding: 0 21px 0 23px;
+      background: var(--pine);
+      color: #FCFEFD;
+      font-size: 14px;
+      box-shadow: 0 10px 20px -12px rgba(20, 45, 89, .6);
+    }
+    .btn-primary:hover { background: var(--pine-dark); }
+    .btn-primary svg { transition: transform .14s ease; }
+    .btn-primary:hover svg { transform: translateX(2px); }
+
+    .btn-quiet {
+      min-height: 38px;
+      padding: 0 14px;
+      border-color: var(--line);
+      background: rgba(252, 254, 253, .6);
+    }
+    .btn-quiet:hover:not(:disabled) { border-color: var(--line-strong); background: var(--surface); color: var(--ink); }
+    .btn-quiet.btn-danger:hover:not(:disabled) { border-color: #E4B5B0; background: #FFF5F4; color: var(--accent-dark); }
+
+    /* ---------- Log ---------- */
+
+    .log {
+      margin-top: 42px;
+      scroll-margin-top: 24px;
+    }
+
+    .log-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 24px;
+      flex-wrap: wrap;
+    }
+
+    .log-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .log-title {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -.012em;
+      line-height: 1.25;
+    }
+    .count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: #D9EAE7;
+      color: var(--ink-soft);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .log-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .report-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 38px;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 550;
+      white-space: nowrap;
+    }
+    .report-select-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .report-select {
+      height: 38px;
+      padding: 0 30px 0 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--ink-soft);
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+      transition: border-color .13s ease, box-shadow .13s ease, color .13s ease;
+    }
+    .report-select:hover { border-color: var(--pine); color: var(--ink); }
+    .report-select:focus { outline: none; border-color: var(--pine); box-shadow: 0 0 0 3px rgba(30, 63, 120, .16); }
+    .report-select option { color: var(--ink); background: var(--surface); }
+    .report-select-chevron {
+      position: absolute;
+      top: 50%;
+      right: 11px;
+      width: 13px;
+      height: 13px;
+      color: var(--ink-soft);
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+
+    .log-summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      row-gap: 2px;
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .log-summary .stat { white-space: nowrap; }
+    .log-summary .stat strong { color: var(--ink-soft); font-weight: 650; }
+    .log-summary .sep { margin: 0 6px; color: var(--muted); }
+
+    .entries { margin-top: 8px; }
+
+    .day-group + .day-group { margin-top: 26px; }
+
+    .day-heading {
+      display: flex;
+      align-items: baseline;
+      gap: 9px;
+      flex-wrap: wrap;
+      margin: 24px 0 11px;
+      padding: 0 4px;
+      font-weight: 650;
+    }
+    .day-title {
+      color: var(--ink);
+      font-size: 13.5px;
+      letter-spacing: .005em;
+    }
+    .day-date {
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+
+    .entry-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .entry {
+      display: grid;
+      grid-template-columns: minmax(48px, max-content) minmax(0, 1fr) auto;
+      column-gap: 16px;
+      align-items: start;
+      padding: 17px 17px 17px 18px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--surface);
+      box-shadow: 0 1px 2px rgba(16, 38, 64, .025);
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .entry:hover { border-color: #B4D2CE; box-shadow: 0 8px 22px -18px rgba(16, 38, 64, .28); }
+
+    .entry.is-fresh { animation: fresh-entry 1.9s ease-out both; }
+    @keyframes fresh-entry {
+      0% { border-color: var(--pine); box-shadow: 0 0 0 4px rgba(30, 63, 120, .2); }
+      100% { border-color: var(--line); box-shadow: 0 1px 2px rgba(16, 38, 64, .025); }
+    }
+
+    .entry-time {
+      padding-top: 2px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 550;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: .005em;
+      line-height: 1.5;
+      white-space: nowrap;
+    }
+
+    .entry-main { min-width: 0; }
+
+    .entry-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px 10px;
+      flex-wrap: wrap;
+      min-height: 28px;
+    }
+    .entry-symptom {
+      margin: 0;
+      color: var(--ink);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -.008em;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+    .entry-location {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px 3px 7px;
+      border-radius: 999px;
+      background: #E7F1EF;
+      color: var(--ink-soft);
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+    .entry-location svg { width: 11px; height: 11px; flex: none; color: var(--pine); }
+
+    .entry-notes {
+      margin: 6px 0 0;
+      color: var(--ink-soft);
+      font-size: 14px;
+      line-height: 1.58;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .entry-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .severity {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0;
+      min-height: 28px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--level-soft, #E7EEF7);
+      color: var(--level-color, var(--ink-soft));
+      font-size: 11.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+    .severity strong { font-size: 13px; font-weight: 750; }
+    .severity .sev-word {
+      margin-left: 5px;
+      padding-left: 6px;
+      border-left: 1px solid currentColor;
+      border-left-color: color-mix(in srgb, currentColor 28%, transparent);
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: #617B82;
+      flex: none;
+      transition: background-color .13s ease, color .13s ease;
+    }
+    .icon-btn svg { width: 15px; height: 15px; }
+    .icon-btn:hover { background: #ECF4F2; color: var(--ink); }
+    .entry-delete:hover { background: #FCECEB; color: var(--accent-dark); }
+
+    /* Empty state */
+
+    .empty {
+      margin-top: 20px;
+      padding: 16px 18px;
+      border: 1px dashed #B9D6D2;
+      border-radius: 14px;
+      background: rgba(252, 254, 253, .5);
+    }
+    .empty-title { margin: 0; color: var(--ink); font-size: 14px; font-weight: 650; line-height: 1.4; }
+    .empty-copy { margin: 3px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+    /* ---------- Footer ---------- */
+
+    .site-footer {
+      margin-top: 42px;
+      padding: 20px 0 28px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.6;
+    }
+    .footer-copy { margin: 0; }
+
+    /* ---------- Toast ---------- */
+
+    .toast-wrap {
+      position: fixed;
+      left: 50%;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      z-index: 60;
+      width: max-content;
+      max-width: calc(100vw - 28px);
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    .toast {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      max-width: 100%;
+      padding: 9px 15px 9px 11px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: #F7FBFA;
+      font-size: 13px;
+      font-weight: 550;
+      line-height: 1.4;
+      box-shadow: 0 16px 36px -12px rgba(12, 26, 44, .55), 0 2px 6px rgba(12, 26, 44, .18);
+      pointer-events: auto;
+      animation: toast-in .2s cubic-bezier(.22, .8, .32, 1) both;
+    }
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateY(8px) scale(.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .12);
+      color: #B6D2F2;
+      flex: none;
+    }
+    .toast-icon svg { width: 13px; height: 13px; }
+    .toast-msg { overflow-wrap: anywhere; }
+    .toast-action {
+      height: 28px;
+      margin-left: 3px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 999px;
+      background: #F7FBFA;
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 700;
+      flex: none;
+      transition: background-color .13s ease;
+    }
+    .toast-action:hover { background: #E1EDF2; }
+
+    /* ---------- Dialog ---------- */
+
+    .dialog {
+      width: min(calc(100vw - 32px), 420px);
+      padding: 0;
+      border: 0;
+      border-radius: 24px;
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 30px 70px -22px rgba(12, 26, 44, .5);
+    }
+    .dialog::backdrop { background: rgba(12, 26, 44, .48); }
+    .dialog[open] { animation: dialog-in .18s ease-out both; }
+    @keyframes dialog-in {
+      from { opacity: 0; transform: translateY(8px) scale(.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .dialog-card { padding: 26px 26px 22px; }
+    .dialog-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      margin-bottom: 14px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+    }
+    .dialog-icon svg { width: 17px; height: 17px; }
+    .dialog-title {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -.012em;
+      line-height: 1.25;
+    }
+    .dialog-copy { margin: 9px 0 20px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .dialog-copy strong { color: var(--ink-soft); font-weight: 650; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .dialog .btn { transition: none; }
+    .btn-danger-solid {
+      min-height: 40px;
+      padding: 0 17px;
+      background: var(--accent-dark);
+      color: #FCFEFD;
+    }
+    .btn-danger-solid:hover { background: #7E1C19; }
+
+    .noscript {
+      width: min(100% - 48px, 1100px);
+      margin: 16px auto 0;
+      padding: 13px 16px;
+      border: 1px solid #E4B5B0;
+      border-radius: 14px;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      font-size: 14px;
+    }
+
+    /* ---------- Responsive ---------- */
+
+    @media (max-width: 900px) {
+      .composer-grid { grid-template-columns: minmax(286px, .72fr) minmax(0, 1.35fr); }
+      .composer-head { padding: 14px 24px; }
+      .fields { padding: 22px 24px 24px; }
+      .map-panel { padding: 22px 20px 20px; }
+      .map-top { gap: 8px; flex-wrap: nowrap; }
+      .map-title { font-size: 12.5px; letter-spacing: .005em; white-space: nowrap; }
+      .seg-btn { min-width: 44px; padding: 0 8px; }
+      .kbd-tip { display: none; }
+    }
+
+    @media (max-width: 720px) {
+      .composer-grid { grid-template-columns: minmax(0, 1fr); }
+      .map-panel {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+        padding: 22px 24px 22px;
+      }
+      .map-stage { padding: 8px 0 4px; }
+      .body-map { max-width: 172px; }
+    }
+
+    @media (max-width: 620px) {
+      .shell { width: min(100% - 28px, 1100px); }
+      .header-inner { min-height: 56px; padding: 11px 0; }
+      .brand-mark { width: 26px; height: 26px; }
+      .brand-name { font-size: 21px; }
+      .brand-sub { padding-left: 9px; margin-left: 1px; font-size: 12.5px; }
+      .about-toggle { min-height: 38px; padding: 0 10px 0 13px; font-size: 12.5px; gap: 4px; }
+      .storage-alert { margin-top: 16px; }
+      .about-panel { margin-top: 20px; padding: 16px 18px 18px; border-radius: 16px; }
+      .about-title { font-size: 15.5px; }
+      .about-intro { font-size: 13px; }
+      .about-grid { grid-template-columns: minmax(0, 1fr); gap: 11px; margin-top: 12px; padding-top: 12px; }
+      .composer { margin-top: 20px; border-radius: 20px; }
+      .about-panel:not([hidden]) + .composer { margin-top: 12px; }
+      .composer-head { flex-wrap: wrap; gap: 6px 14px; padding: 14px 18px; }
+      .composer-title { font-size: 17px; }
+      .now-chip { font-size: 12px; }
+      .map-panel { padding: 18px 18px 18px; }
+      .fields { padding: 20px 18px 22px; gap: 17px; }
+      .body-map { max-width: 166px; }
+      .seg-btn { height: 34px; }
+      .map-readout { min-height: 40px; }
+      .readout-clear { width: 28px; height: 28px; }
+      /* 16px form controls prevent iOS Safari from zooming the page on focus. */
+      .control,
+      .symptom-add .control,
+      .report-select { font-size: 16px; }
+      .chip { min-height: 38px; padding: 0 14px; }
+      .chip-wrap { min-height: 38px; }
+      .chip-wrap .chip { min-height: 36px; padding: 0 5px 0 14px; }
+      .chip-remove { width: 32px; height: 32px; }
+      .location-chip { min-height: 38px; }
+      .location-remove { width: 30px; height: 30px; }
+      .symptom-add .control { height: 44px; }
+      .btn.btn-add { min-height: 44px; }
+      .report-select { height: 40px; }
+      .log-actions .btn-quiet { min-height: 40px; }
+      .icon-btn { width: 36px; height: 36px; }
+      .form-actions { align-items: stretch; flex-direction: column-reverse; gap: 12px; }
+      .btn-primary { width: 100%; }
+      .save-note { justify-content: center; }
+      .kbd-tip { display: none; }
+      .log { margin-top: 36px; }
+      .log-head { align-items: flex-start; flex-direction: column; gap: 12px; }
+      .log-actions { width: 100%; gap: 6px; flex-wrap: wrap; }
+      .report-option { flex: 1 1 100%; justify-content: space-between; padding: 0 2px; }
+      .log-actions .btn-quiet { flex: 1 1 calc(50% - 3px); min-width: 0; padding: 0 8px; gap: 6px; font-size: 12.5px; }
+      .day-heading { margin-top: 20px; }
+      .entry {
+        grid-template-columns: minmax(0, 1fr) auto;
+        row-gap: 6px;
+        column-gap: 8px;
+        padding: 14px 12px 14px 15px;
+        border-radius: 16px;
+      }
+      .entry-time { grid-column: 1 / -1; grid-row: 1; padding-top: 0; font-size: 12px; }
+      .entry-main { grid-column: 1; grid-row: 2; }
+      .entry-actions { grid-column: 2; grid-row: 2; gap: 2px; }
+      .entry-symptom { font-size: 15.5px; }
+      .severity { padding: 5px 8px; }
+      .severity .sev-word { display: none; }
+      .site-footer { margin-top: 34px; padding: 18px 0 26px; }
+      .toast { font-size: 12.5px; }
+    }
+
+    @media (max-width: 380px) {
+      .entry-location { max-width: 100%; }
+      .save-note { font-size: 12px; }
+      .brand-sub { padding-left: 8px; font-size: 12px; }
+      .about-toggle { padding: 0 8px 0 10px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: .001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .001ms !important;
+      }
+    }
+  </style>
+</head>
+<body id="top">
+  <a class="skip-link" href="#new-symptom">Skip to new entry</a>
+
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="#top" aria-label="Soma symptom log — back to top">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="16" fill="#1E3F78"/>
+          <circle cx="16" cy="11" r="3.2" fill="#F8FCFB"/>
+          <path d="M9.5 23c1-4.2 4-6.2 6.5-6.2s5.5 2 6.5 6.2" fill="none" stroke="#F8FCFB" stroke-width="2.8" stroke-linecap="round"/>
+          <circle cx="23.8" cy="8.2" r="2.2" fill="#8FD6BC"/>
+        </svg>
+        <span class="brand-name">Soma</span>
+        <span class="brand-sub">Symptom log</span>
+      </a>
+      <button type="button" class="about-toggle" id="about-toggle" aria-expanded="false" aria-controls="about-panel">
+        About
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <h1 class="sr-only">Soma symptom log</h1>
+
+    <noscript>
+      <p class="noscript">Soma needs JavaScript to save entries in this browser. Please enable it to use the log.</p>
+    </noscript>
+
+    <div class="storage-alert" id="storage-alert" role="status" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>
+      <span>Browser storage is blocked. Entries will only last until you close this tab.</span>
+    </div>
+
+    <section class="about-panel" id="about-panel" aria-labelledby="about-title" hidden>
+      <div class="about-head">
+        <h2 class="about-title" id="about-title">About this log</h2>
+      </div>
+      <p class="about-intro">Use this log to record a symptom, where you feel it, how intense it is, and anything else worth remembering between appointments. A Word document (.docx) export is available when you want to share a summary with a doctor.</p>
+      <div class="about-grid">
+        <div class="about-item">
+          <h3>Saved in this browser</h3>
+          <p>Entries and your custom symptoms stay in this browser’s storage. Nothing is uploaded.</p>
+        </div>
+        <div class="about-item">
+          <h3>Backups and sharing</h3>
+          <p>Export JSON to keep a backup. Export DOCX for a Word document organized chronologically or by body location.</p>
+        </div>
+        <div class="about-item">
+          <h3>Not medical advice</h3>
+          <p>This is a personal record, not a diagnosis or a substitute for professional care.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="composer" aria-labelledby="composer-title">
+      <div class="composer-head">
+        <h2 class="composer-title" id="composer-title">New entry</h2>
+        <div class="now-chip" title="New entries are stamped with the current local date and time.">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>Now&nbsp;·&nbsp;<time id="now-label">—</time></span>
+        </div>
+      </div>
+
+      <form id="entry-form" novalidate autocomplete="off">
+        <div class="composer-grid">
+          <div class="map-panel">
+            <div class="map-top">
+              <h3 class="map-title" id="map-label">Pick on the body</h3>
+              <div class="segmented" role="group" aria-label="Body view">
+                <button type="button" class="seg-btn" data-view="front" aria-pressed="true">Front</button>
+                <button type="button" class="seg-btn" data-view="back" aria-pressed="false">Back</button>
+              </div>
+            </div>
+            <p class="map-hint" id="map-hint">Tap regions to add or remove them. Left and right match your view.</p>
+
+            <div class="map-stage">
+              <svg id="body-map" class="body-map" viewBox="0 0 260 576" role="group" aria-labelledby="map-label" aria-describedby="map-hint">
+                <defs>
+                  <path id="shape-head" d="M130 15C148 15 160 30 160 50C160 68 150 83 135 89C132 90.3 128 90.3 125 89C110 83 100 68 100 50C100 30 112 15 130 15Z"/>
+                  <path id="shape-neck" d="M116 78H144V96C144 104 150 109 162 113H98C110 109 116 104 116 96Z"/>
+                  <path id="shape-torso" d="M114 104C122 102 138 102 146 104C158 106 168 110 172 120C175 128 171 138 168 148C164 164 160 180 158 198C156 214 153 228 154 246C155 264 161 282 164 300C166 314 162 326 156 334C148 340 140 344 132 346H128C120 344 112 340 104 334C98 326 94 314 96 300C99 282 105 264 106 246C107 228 104 214 102 198C100 180 96 164 92 148C89 138 85 128 88 120C92 110 102 106 114 104Z"/>
+                  <path id="shape-arm-l" d="M96 113C83 112 70 121 67 138C64 156 69 176 69 198C69 216 70 234 70 252C70 272 66 292 67 312C68 330 73 346 76 358C75 366 78 372 85 372C91 372 94 367 94 360C95 346 97 330 96 312C95 292 91 272 91 254C91 236 92 220 92 202C92 186 92 172 93 160C94 150 98 144 100 134C102 126 102 118 96 113Z"/>
+                  <path id="shape-arm-r" d="M164 113C177 112 190 121 193 138C196 156 191 176 191 198C191 216 190 234 190 252C190 272 194 292 193 312C192 330 187 346 184 358C185 366 182 372 175 372C169 372 166 367 166 360C165 346 163 330 164 312C165 292 169 272 169 254C169 236 168 220 168 202C168 186 168 172 167 160C166 150 162 144 160 134C158 126 158 118 164 113Z"/>
+                  <path id="shape-leg-l" d="M96 300C108 293 122 293 132 300C132 322 131 344 129 364C128 382 126 398 126 414C126 428 124 440 123 452C122 472 123 492 124 514C124 526 125 538 127 544C129 550 128 556 123 556H112C104 556 101 552 101 545C101 536 106 524 111 514C104 490 102 472 104 452C106 440 108 428 107 414C105 398 101 382 99 364C98 344 97 322 96 300Z"/>
+                  <path id="shape-leg-r" d="M164 300C152 293 138 293 128 300C128 322 129 344 131 364C132 382 134 398 134 414C134 428 136 440 137 452C138 472 137 492 136 514C136 526 135 538 133 544C131 550 132 556 137 556H148C156 556 159 552 159 545C159 536 154 524 149 514C156 490 158 472 156 452C154 440 152 428 153 414C155 398 159 382 161 364C162 344 163 322 164 300Z"/>
+                  <clipPath id="clip-torso"><use href="#shape-torso"/></clipPath>
+                  <clipPath id="clip-arm-l"><use href="#shape-arm-l"/></clipPath>
+                  <clipPath id="clip-arm-r"><use href="#shape-arm-r"/></clipPath>
+                  <clipPath id="clip-leg-l"><use href="#shape-leg-l"/></clipPath>
+                  <clipPath id="clip-leg-r"><use href="#shape-leg-r"/></clipPath>
+                  <clipPath id="clip-hips"><use href="#shape-torso"/><use href="#shape-leg-l"/><use href="#shape-leg-r"/></clipPath>
+                </defs>
+
+                <ellipse class="map-shadow" cx="130" cy="564" rx="58" ry="4" aria-hidden="true"/>
+
+                <g class="body-base" aria-hidden="true">
+                  <use href="#shape-head"/><use href="#shape-neck"/><use href="#shape-torso"/>
+                  <use href="#shape-arm-l"/><use href="#shape-arm-r"/><use href="#shape-leg-l"/><use href="#shape-leg-r"/>
+                </g>
+
+                <!-- Front view -->
+                <g class="map-view" data-view="front" data-active="true">
+                  <g class="region" data-loc="neck" role="button" tabindex="0" aria-pressed="false" aria-label="Neck">
+                    <title>Neck</title>
+                    <use class="zone" href="#shape-neck"/>
+                  </g>
+                  <g class="region" data-loc="head" role="button" tabindex="0" aria-pressed="false" aria-label="Head">
+                    <title>Head</title>
+                    <use class="zone" href="#shape-head"/>
+                  </g>
+                  <g class="region" data-loc="chest" role="button" tabindex="0" aria-pressed="false" aria-label="Chest">
+                    <title>Chest</title>
+                    <path class="zone" d="M40 60H220V204C168 217 92 217 40 204Z" clip-path="url(#clip-torso)"/>
+                  </g>
+                  <g class="region" data-loc="abdomen" role="button" tabindex="0" aria-pressed="false" aria-label="Abdomen">
+                    <title>Abdomen</title>
+                    <path class="zone" d="M40 204C92 217 168 217 220 204V268C168 281 92 281 40 268Z" clip-path="url(#clip-torso)"/>
+                  </g>
+                  <g class="region" data-loc="pelvis" role="button" tabindex="0" aria-pressed="false" aria-label="Pelvis">
+                    <title>Pelvis</title>
+                    <path class="zone" d="M40 268C92 281 168 281 220 268V312C170 326 90 326 40 312Z" clip-path="url(#clip-hips)"/>
+                  </g>
+                  <g class="region" data-loc="upper-arm-left" role="button" tabindex="0" aria-pressed="false" aria-label="Left upper arm">
+                    <title>Left upper arm</title>
+                    <path class="zone" d="M40 90H120V246C100 251 70 251 40 246Z" clip-path="url(#clip-arm-l)"/>
+                  </g>
+                  <g class="region" data-loc="upper-arm-right" role="button" tabindex="0" aria-pressed="false" aria-label="Right upper arm">
+                    <title>Right upper arm</title>
+                    <path class="zone" d="M220 90H140V246C160 251 190 251 220 246Z" clip-path="url(#clip-arm-r)"/>
+                  </g>
+                  <g class="region" data-loc="lower-arm-left" role="button" tabindex="0" aria-pressed="false" aria-label="Left lower arm">
+                    <title>Left lower arm</title>
+                    <path class="zone" d="M40 246C70 251 100 251 120 246V351C100 356 70 356 40 351Z" clip-path="url(#clip-arm-l)"/>
+                  </g>
+                  <g class="region" data-loc="lower-arm-right" role="button" tabindex="0" aria-pressed="false" aria-label="Right lower arm">
+                    <title>Right lower arm</title>
+                    <path class="zone" d="M220 246C190 251 160 251 140 246V351C160 356 190 356 220 351Z" clip-path="url(#clip-arm-r)"/>
+                  </g>
+                  <g class="region" data-loc="hand-left" role="button" tabindex="0" aria-pressed="false" aria-label="Left hand">
+                    <title>Left hand</title>
+                    <path class="zone" d="M40 351C70 356 100 356 120 351V400H40Z" clip-path="url(#clip-arm-l)"/>
+                  </g>
+                  <g class="region" data-loc="hand-right" role="button" tabindex="0" aria-pressed="false" aria-label="Right hand">
+                    <title>Right hand</title>
+                    <path class="zone" d="M220 351C190 356 160 356 140 351V400H220Z" clip-path="url(#clip-arm-r)"/>
+                  </g>
+                  <g class="region" data-loc="thigh-left" role="button" tabindex="0" aria-pressed="false" aria-label="Left thigh">
+                    <title>Left thigh</title>
+                    <path class="zone" d="M40 312C90 326 170 326 220 312V415C142 405 102 405 80 415Z" clip-path="url(#clip-leg-l)"/>
+                  </g>
+                  <g class="region" data-loc="thigh-right" role="button" tabindex="0" aria-pressed="false" aria-label="Right thigh">
+                    <title>Right thigh</title>
+                    <path class="zone" d="M40 312C90 326 170 326 220 312V415C142 405 102 405 80 415Z" clip-path="url(#clip-leg-r)"/>
+                  </g>
+                  <g class="region" data-loc="knee-left" role="button" tabindex="0" aria-pressed="false" aria-label="Left knee">
+                    <title>Left knee</title>
+                    <path class="zone" d="M80 415C102 405 142 405 160 415V438C142 447 102 447 80 438Z" clip-path="url(#clip-leg-l)"/>
+                  </g>
+                  <g class="region" data-loc="knee-right" role="button" tabindex="0" aria-pressed="false" aria-label="Right knee">
+                    <title>Right knee</title>
+                    <path class="zone" d="M180 415C158 405 118 405 100 415V438C118 447 158 447 180 438Z" clip-path="url(#clip-leg-r)"/>
+                  </g>
+                  <g class="region" data-loc="shin-left" role="button" tabindex="0" aria-pressed="false" aria-label="Left lower leg">
+                    <title>Left lower leg</title>
+                    <path class="zone" d="M80 438C102 447 142 447 160 438V516C142 526 102 526 80 516Z" clip-path="url(#clip-leg-l)"/>
+                  </g>
+                  <g class="region" data-loc="shin-right" role="button" tabindex="0" aria-pressed="false" aria-label="Right lower leg">
+                    <title>Right lower leg</title>
+                    <path class="zone" d="M180 438C158 447 118 447 100 438V516C118 526 158 526 180 516Z" clip-path="url(#clip-leg-r)"/>
+                  </g>
+                  <g class="region" data-loc="foot-left" role="button" tabindex="0" aria-pressed="false" aria-label="Left foot">
+                    <title>Left foot</title>
+                    <path class="zone" d="M80 516C102 526 142 526 160 516V580H80Z" clip-path="url(#clip-leg-l)"/>
+                  </g>
+                  <g class="region" data-loc="foot-right" role="button" tabindex="0" aria-pressed="false" aria-label="Right foot">
+                    <title>Right foot</title>
+                    <path class="zone" d="M180 516C158 526 118 526 100 516V580H180Z" clip-path="url(#clip-leg-r)"/>
+                  </g>
+                </g>
+
+                <!-- Back view -->
+                <g class="map-view" data-view="back" data-active="false" aria-hidden="true">
+                  <g class="region" data-loc="neck" role="button" tabindex="0" aria-pressed="false" aria-label="Neck">
+                    <title>Neck</title>
+                    <use class="zone" href="#shape-neck"/>
+                  </g>
+                  <g class="region" data-loc="head" role="button" tabindex="0" aria-pressed="false" aria-label="Head">
+                    <title>Head</title>
+                    <use class="zone" href="#shape-head"/>
+                  </g>
+                  <g class="region" data-loc="upper-back" role="button" tabindex="0" aria-pressed="false" aria-label="Upper back">
+                    <title>Upper back</title>
+                    <path class="zone" d="M40 60H220V228C168 240 92 240 40 228Z" clip-path="url(#clip-torso)"/>
+                  </g>
+                  <g class="region" data-loc="lower-back" role="button" tabindex="0" aria-pressed="false" aria-label="Lower back">
+                    <title>Lower back</title>
+                    <path class="zone" d="M40 228C92 240 168 240 220 228V300C168 310 92 310 40 300Z" clip-path="url(#clip-torso)"/>
+                  </g>
+                  <g class="region" data-loc="buttocks" role="button" tabindex="0" aria-pressed="false" aria-label="Buttocks">
+                    <title>Buttocks</title>
+                    <path class="zone" d="M40 300C92 310 168 310 220 300V330C170 352 90 352 40 330Z" clip-path="url(#clip-hips)"/>
+                  </g>
+                  <g class="region" data-loc="upper-arm-left" role="button" tabindex="0" aria-pressed="false" aria-label="Left upper arm">
+                    <title>Left upper arm</title>
+                    <path class="zone" d="M40 90H120V246C100 251 70 251 40 246Z" clip-path="url(#clip-arm-l)"/>
+                  </g>
+                  <g class="region" data-loc="upper-arm-right" role="button" tabindex="0" aria-pressed="false" aria-label="Right upper arm">
+                    <title>Right upper arm</title>
+                    <path class="zone" d="M220 90H140V246C160 251 190 251 220 246Z" clip-path="url(#clip-arm-r)"/>
+                  </g>
+                  <g class="region" data-loc="lower-arm-left" role="button" tabindex="0" aria-pressed="false" aria-label="Left lower arm">
+                    <title>Left lower arm</title>
+                    <path class="zone" d="M40 246C70 251 100 251 120 246V351C100 356 70 356 40 351Z" clip-path="url(#clip-arm-l)"/>
+                  </g>
+                  <g class="region" data-loc="lower-arm-right" role="button" tabindex="0" aria-pressed="false" aria-label="Right lower arm">
+                    <title>Right lower arm</title>
+                    <path class="zone" d="M220 246C190 251 160 251 140 246V351C160 356 190 356 220 351Z" clip-path="url(#clip-arm-r)"/>
+                  </g>
+                  <g class="region" data-loc="hand-left" role="button" tabindex="0" aria-pressed="false" aria-label="Left hand">
+                    <title>Left hand</title>
+                    <path class="zone" d="M40 351C70 356 100 356 120 351V400H40Z" clip-path="url(#clip-arm-l)"/>
+                  </g>
+                  <g class="region" data-loc="hand-right" role="button" tabindex="0" aria-pressed="false" aria-label="Right hand">
+                    <title>Right hand</title>
+                    <path class="zone" d="M220 351C190 356 160 356 140 351V400H220Z" clip-path="url(#clip-arm-r)"/>
+                  </g>
+                  <g class="region" data-loc="thigh-left" role="button" tabindex="0" aria-pressed="false" aria-label="Left thigh">
+                    <title>Left thigh</title>
+                    <path class="zone" d="M40 330C90 352 170 352 220 330V415C142 405 102 405 80 415Z" clip-path="url(#clip-leg-l)"/>
+                  </g>
+                  <g class="region" data-loc="thigh-right" role="button" tabindex="0" aria-pressed="false" aria-label="Right thigh">
+                    <title>Right thigh</title>
+                    <path class="zone" d="M40 330C90 352 170 352 220 330V415C142 405 102 405 80 415Z" clip-path="url(#clip-leg-r)"/>
+                  </g>
+                  <g class="region" data-loc="knee-left" role="button" tabindex="0" aria-pressed="false" aria-label="Left knee">
+                    <title>Left knee</title>
+                    <path class="zone" d="M80 415C102 405 142 405 160 415V438C142 447 102 447 80 438Z" clip-path="url(#clip-leg-l)"/>
+                  </g>
+                  <g class="region" data-loc="knee-right" role="button" tabindex="0" aria-pressed="false" aria-label="Right knee">
+                    <title>Right knee</title>
+                    <path class="zone" d="M180 415C158 405 118 405 100 415V438C118 447 158 447 180 438Z" clip-path="url(#clip-leg-r)"/>
+                  </g>
+                  <g class="region" data-loc="shin-left" role="button" tabindex="0" aria-pressed="false" aria-label="Left lower leg">
+                    <title>Left lower leg</title>
+                    <path class="zone" d="M80 438C102 447 142 447 160 438V516C142 526 102 526 80 516Z" clip-path="url(#clip-leg-l)"/>
+                  </g>
+                  <g class="region" data-loc="shin-right" role="button" tabindex="0" aria-pressed="false" aria-label="Right lower leg">
+                    <title>Right lower leg</title>
+                    <path class="zone" d="M180 438C158 447 118 447 100 438V516C118 526 158 526 180 516Z" clip-path="url(#clip-leg-r)"/>
+                  </g>
+                  <g class="region" data-loc="foot-left" role="button" tabindex="0" aria-pressed="false" aria-label="Left foot">
+                    <title>Left foot</title>
+                    <path class="zone" d="M80 516C102 526 142 526 160 516V580H80Z" clip-path="url(#clip-leg-l)"/>
+                  </g>
+                  <g class="region" data-loc="foot-right" role="button" tabindex="0" aria-pressed="false" aria-label="Right foot">
+                    <title>Right foot</title>
+                    <path class="zone" d="M180 516C158 526 118 526 100 516V580H180Z" clip-path="url(#clip-leg-r)"/>
+                  </g>
+                  <g class="map-detail" clip-path="url(#clip-torso)" aria-hidden="true">
+                    <path d="M130 148V226"/>
+                    <path d="M104 150C101 164 102 178 108 188"/>
+                    <path d="M156 150C159 164 158 178 152 188"/>
+                  </g>
+                </g>
+
+                <text class="side-mark" x="24" y="252" aria-hidden="true">L</text>
+                <text class="side-mark" x="236" y="252" aria-hidden="true">R</text>
+              </svg>
+            </div>
+
+            <div class="map-readout" id="map-readout" data-state="empty" aria-live="polite" aria-atomic="true">
+              <span class="readout-dot" aria-hidden="true"></span>
+              <span id="readout-text">Tap a region to select</span>
+              <button type="button" class="readout-clear" id="clear-location" aria-label="Clear selected location" title="Clear location" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="fields">
+            <div class="field symptom-picker" id="symptom-picker">
+              <span class="field-label" id="symptom-label">Symptom</span>
+              <div class="symptom-cloud" id="preset-chips" role="group" aria-labelledby="symptom-label"></div>
+              <div class="symptom-custom" id="custom-symptom-group" hidden>
+                <span class="symptom-subhead" id="custom-symptom-label">Your symptoms</span>
+                <div class="symptom-cloud" id="custom-chips" role="group" aria-labelledby="custom-symptom-label"></div>
+              </div>
+              <div class="symptom-add">
+                <label class="sr-only" for="new-symptom">Add a symptom that isn’t listed</label>
+                <input class="control" id="new-symptom" name="symptom" type="text" maxlength="80" placeholder="Add your own…" autocomplete="off" autocapitalize="sentences" spellcheck="true" aria-describedby="symptom-hint symptom-error" data-error="symptom-error">
+                <button class="btn btn-add" type="button" id="add-symptom-btn">Add</button>
+              </div>
+              <p class="field-hint" id="symptom-hint">New symptoms are saved to your list for next time.</p>
+              <p class="field-error" id="symptom-error" hidden></p>
+              <p class="sr-only" id="symptom-status" role="status" aria-live="polite"></p>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label class="field-label" for="location">Locations</label>
+                <span class="location-count" id="location-count" hidden></span>
+              </div>
+              <div class="select-wrap">
+                <select class="control select is-empty" id="location" name="location" aria-describedby="location-hint location-error">
+                  <option value="" disabled selected>Add a location…</option>
+                </select>
+                <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+              </div>
+              <div class="selected-locations" id="selected-locations" hidden></div>
+              <p class="field-hint" id="location-hint">Select one or more. Tap the figure to add or remove regions.</p>
+              <p class="field-error" id="location-error" hidden></p>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label class="field-label" for="intensity">Intensity</label>
+                <output class="intensity-readout" id="intensity-readout" for="intensity">
+                  <strong id="intensity-number">5</strong><span class="out-of">/10</span><span class="readout-word" id="intensity-word">Moderate</span>
+                </output>
+              </div>
+              <input class="range" id="intensity" name="intensity" type="range" min="1" max="10" step="1" value="5" aria-valuetext="5 out of 10, Moderate">
+              <div class="range-scale" aria-hidden="true"><span>1 · Mild</span><span>Moderate</span><span>Severe · 10</span></div>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label class="field-label" for="notes">Notes <span class="optional">Optional</span></label>
+                <span class="char-count" id="notes-count" aria-hidden="true">0 / 1000</span>
+              </div>
+              <textarea class="control textarea" id="notes" name="notes" rows="3" maxlength="1000" placeholder="What else is worth remembering? Triggers, how long it lasted, what helped…" spellcheck="true"></textarea>
+            </div>
+
+            <div class="form-actions">
+              <p class="save-note">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                <span>Stored on this device</span>
+                <span class="kbd-tip">&nbsp;·&nbsp;<kbd id="kbd-mod">Ctrl</kbd> + <kbd>Enter</kbd></span>
+              </p>
+              <button class="btn btn-primary" type="submit" id="save-btn">
+                Save entry
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section class="log" id="log" aria-labelledby="log-title">
+      <div class="log-head">
+        <div class="log-title-row">
+          <h2 class="log-title" id="log-title">Entries</h2>
+          <span class="count" id="entry-count" aria-hidden="true">0</span>
+          <span class="sr-only" id="entry-count-sr">0 entries</span>
+        </div>
+        <div class="log-actions" role="group" aria-label="Log actions">
+          <div class="report-option">
+            <label class="report-option-label" for="report-group">Organize by</label>
+            <span class="report-select-wrap">
+              <select class="report-select" id="report-group">
+                <option value="chronological">Chronological</option>
+                <option value="location">By location</option>
+              </select>
+              <svg class="report-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </span>
+          </div>
+          <button class="btn btn-quiet" type="button" id="export-docx-btn" title="Download a Word document (.docx) to share with a doctor" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h5"/></svg>
+            Export DOCX
+          </button>
+          <button class="btn btn-quiet" type="button" id="export-btn" title="Download your entries as JSON" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+            Export JSON
+          </button>
+          <button class="btn btn-quiet" type="button" id="import-btn" title="Merge entries from a Soma JSON export">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+            Import JSON
+          </button>
+          <input type="file" id="import-input" accept="application/json,.json" hidden>
+          <button class="btn btn-quiet btn-danger" type="button" id="clear-btn" title="Remove every entry from this browser" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M7 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M10 11v6M14 11v6"/></svg>
+            Clear all
+          </button>
+        </div>
+      </div>
+
+      <p class="log-summary" id="log-summary" hidden></p>
+
+      <div class="entries" id="entries" hidden></div>
+
+      <div class="empty" id="empty-state">
+        <p class="empty-title">No entries yet</p>
+        <p class="empty-copy">Saved entries will appear here, newest first.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell">
+      <p class="footer-copy">Entries are stored in this browser only. Clearing site data removes them; export a JSON backup to keep a copy.</p>
+    </div>
+  </footer>
+
+  <div class="toast-wrap" aria-live="polite" aria-atomic="true">
+    <div class="toast" id="toast" hidden>
+      <span class="toast-icon" id="toast-icon" aria-hidden="true"></span>
+      <span class="toast-msg" id="toast-msg"></span>
+      <button type="button" class="toast-action" id="toast-action" hidden></button>
+    </div>
+  </div>
+
+  <dialog class="dialog" id="clear-dialog" aria-labelledby="clear-title" aria-describedby="clear-copy">
+    <form method="dialog" class="dialog-card">
+      <span class="dialog-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M7 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M10 11v6M14 11v6"/></svg>
+      </span>
+      <h2 class="dialog-title" id="clear-title">Clear all entries?</h2>
+      <p class="dialog-copy" id="clear-copy">This removes all <strong id="clear-count">0</strong> entries from this browser. It can’t be undone. To keep a copy, cancel and use Export JSON first.</p>
+      <div class="dialog-actions">
+        <button class="btn btn-quiet" type="submit" value="cancel" autofocus>Cancel</button>
+        <button class="btn btn-danger-solid" type="button" id="confirm-clear">Clear all</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const STORAGE_KEY = 'soma.entries.v1';
+    const SYMPTOM_KEY = 'soma.symptoms.v1';
+    const ABOUT_KEY = 'soma.about.seen.v1';
+    const MAX_SYMPTOM = 80;
+    const MAX_NOTES = 1000;
+    const MAX_CUSTOM_SYMPTOMS = 60;
+    const DEFAULT_INTENSITY = 5;
+
+    const PRESET_SYMPTOMS = [
+      'Aching', 'Soreness', 'Twinging', 'Throbbing', 'Sharp pain', 'Burning',
+      'Nausea', 'Dizziness', 'Fatigue', 'Cramps', 'Stiffness', 'Tingling'
+    ];
+
+    const LOCATIONS = [
+      { id: 'head', label: 'Head', group: 'Head & neck', views: ['front', 'back'] },
+      { id: 'neck', label: 'Neck', group: 'Head & neck', views: ['front', 'back'] },
+      { id: 'chest', label: 'Chest', group: 'Torso', views: ['front'] },
+      { id: 'abdomen', label: 'Abdomen', group: 'Torso', views: ['front'] },
+      { id: 'pelvis', label: 'Pelvis', group: 'Torso', views: ['front'] },
+      { id: 'upper-back', label: 'Upper back', group: 'Torso', views: ['back'] },
+      { id: 'lower-back', label: 'Lower back', group: 'Torso', views: ['back'] },
+      { id: 'buttocks', label: 'Buttocks', group: 'Torso', views: ['back'] },
+      { id: 'upper-arm-left', label: 'Left upper arm', group: 'Arms', views: ['front', 'back'] },
+      { id: 'upper-arm-right', label: 'Right upper arm', group: 'Arms', views: ['front', 'back'] },
+      { id: 'lower-arm-left', label: 'Left lower arm', group: 'Arms', views: ['front', 'back'] },
+      { id: 'lower-arm-right', label: 'Right lower arm', group: 'Arms', views: ['front', 'back'] },
+      { id: 'hand-left', label: 'Left hand', group: 'Arms', views: ['front', 'back'] },
+      { id: 'hand-right', label: 'Right hand', group: 'Arms', views: ['front', 'back'] },
+      { id: 'thigh-left', label: 'Left thigh', group: 'Legs', views: ['front', 'back'] },
+      { id: 'thigh-right', label: 'Right thigh', group: 'Legs', views: ['front', 'back'] },
+      { id: 'knee-left', label: 'Left knee', group: 'Legs', views: ['front', 'back'] },
+      { id: 'knee-right', label: 'Right knee', group: 'Legs', views: ['front', 'back'] },
+      { id: 'shin-left', label: 'Left lower leg', group: 'Legs', views: ['front', 'back'] },
+      { id: 'shin-right', label: 'Right lower leg', group: 'Legs', views: ['front', 'back'] },
+      { id: 'foot-left', label: 'Left foot', group: 'Legs', views: ['front', 'back'] },
+      { id: 'foot-right', label: 'Right foot', group: 'Legs', views: ['front', 'back'] }
+    ];
+    // Older entries may still use the single "Left arm" / "Right arm" locations.
+    // They remain valid for display, import, export, and grouping, but are no longer offered for new selections.
+    const LEGACY_LOCATIONS = [
+      { id: 'arm-left', label: 'Left arm', group: 'Arms' },
+      { id: 'arm-right', label: 'Right arm', group: 'Arms' }
+    ];
+    const GROUP_ORDER = ['Head & neck', 'Torso', 'Arms', 'Legs'];
+    const LOC_BY_ID = new Map([...LOCATIONS, ...LEGACY_LOCATIONS].map(loc => [loc.id, loc]));
+
+    const HUE_STOPS = [158, 152, 146, 222, 220, 218, 216, 4, 2, 0];
+
+    const ICONS = {
+      check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+      alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v6M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg>',
+      trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M7 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12"/></svg>',
+      download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v11M8 12l4 4 4-4M5 19h14"/></svg>',
+      upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5M8 9l4-4 4 4M5 19h14"/></svg>'
+    };
+
+    const $ = id => document.getElementById(id);
+    const els = {
+      form: $('entry-form'),
+      symptomPicker: $('symptom-picker'),
+      presetChips: $('preset-chips'),
+      customSymptomGroup: $('custom-symptom-group'),
+      customChips: $('custom-chips'),
+      newSymptom: $('new-symptom'),
+      addSymptomBtn: $('add-symptom-btn'),
+      symptomStatus: $('symptom-status'),
+      location: $('location'),
+      selectedLocations: $('selected-locations'),
+      locationCount: $('location-count'),
+      intensity: $('intensity'),
+      intensityReadout: $('intensity-readout'),
+      intensityNumber: $('intensity-number'),
+      intensityWord: $('intensity-word'),
+      notes: $('notes'),
+      notesCount: $('notes-count'),
+      nowLabel: $('now-label'),
+      kbdMod: $('kbd-mod'),
+      bodyMap: $('body-map'),
+      readout: $('map-readout'),
+      readoutText: $('readout-text'),
+      clearLocation: $('clear-location'),
+      aboutToggle: $('about-toggle'),
+      aboutPanel: $('about-panel'),
+      storageAlert: $('storage-alert'),
+      entries: $('entries'),
+      emptyState: $('empty-state'),
+      entryCount: $('entry-count'),
+      entryCountSr: $('entry-count-sr'),
+      logSummary: $('log-summary'),
+      exportDocxBtn: $('export-docx-btn'),
+      reportGroup: $('report-group'),
+      exportBtn: $('export-btn'),
+      importBtn: $('import-btn'),
+      importInput: $('import-input'),
+      clearBtn: $('clear-btn'),
+      clearDialog: $('clear-dialog'),
+      clearCount: $('clear-count'),
+      confirmClear: $('confirm-clear'),
+      toast: $('toast'),
+      toastIcon: $('toast-icon'),
+      toastMsg: $('toast-msg'),
+      toastAction: $('toast-action')
+    };
+
+    let entries = [];
+    let customSymptoms = [];
+    let selectedSymptom = '';
+    let currentView = 'front';
+    let selectedLocationIds = [];
+    let previewId = '';
+    let freshId = null;
+    let lastDeleted = null;
+    let storageOK = true;
+
+    let toastTimer = 0;
+    let toastDeadline = 0;
+    let toastRemaining = 0;
+    let toastPaused = false;
+
+    /* ---------- Formatting ---------- */
+
+    const locale = undefined;
+    const fmtTime = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
+    const fmtDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+    const fmtDateWeekday = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    const fmtWeekday = new Intl.DateTimeFormat(locale, { weekday: 'long' });
+    const fmtNowDate = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' });
+    const fmtDateTime = new Intl.DateTimeFormat(locale, {
+      weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit'
+    });
+    const fmtDateLong = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+    const pad2 = n => String(n).padStart(2, '0');
+    const plural = (n, one, many) => n === 1 ? one : many;
+
+    function dayKey(date) {
+      return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+    }
+
+    function localMidnight(date) {
+      return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    }
+
+    function dayDiffFromToday(date) {
+      return Math.round((localMidnight(new Date()) - localMidnight(date)) / 86400000);
+    }
+
+    function severityInfo(value) {
+      const v = Math.min(10, Math.max(1, Math.round(Number(value) || DEFAULT_INTENSITY)));
+      const band = v <= 3 ? 'Mild' : v <= 7 ? 'Moderate' : 'Severe';
+      const h = HUE_STOPS[v - 1];
+      const s = Math.round(44 + (v - 1) * 2);
+      const l = Math.round(30 + (v - 1) * 0.65);
+      const softS = Math.min(78, s + 16);
+      return {
+        value: v,
+        label: band,
+        color: `hsl(${h} ${s}% ${l}%)`,
+        soft: `hsl(${h} ${softS}% 93%)`
+      };
+    }
+
+    /* ---------- IDs, storage, normalising ---------- */
+
+    function uid() {
+      try {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+          return window.crypto.randomUUID();
+        }
+      } catch (err) { /* fall through */ }
+      return 'e-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+    }
+
+    function testStorage() {
+      try {
+        const key = 'soma.storage-test';
+        window.localStorage.setItem(key, '1');
+        window.localStorage.removeItem(key);
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function intInRange(value, min, max) {
+      if (typeof value !== 'number' && !(typeof value === 'string' && value.trim() !== '')) return false;
+      const n = Number(value);
+      return Number.isInteger(n) && n >= min && n <= max;
+    }
+
+    function timestampFromDate(date) {
+      return {
+        iso: date.toISOString(),
+        hour: date.getHours(),
+        day: date.getDate(),
+        month: date.getMonth() + 1,
+        year: date.getFullYear()
+      };
+    }
+
+    function normalizeTimestamp(ts) {
+      if (!ts) return null;
+
+      if (typeof ts === 'string') {
+        const parsed = new Date(ts);
+        return Number.isNaN(parsed.getTime()) ? null : timestampFromDate(parsed);
+      }
+      if (typeof ts !== 'object') return null;
+
+      // A valid ISO instant wins, so the stored hour/day/month/year always match what is displayed.
+      if (typeof ts.iso === 'string') {
+        const parsed = new Date(ts.iso);
+        if (!Number.isNaN(parsed.getTime())) return timestampFromDate(parsed);
+      }
+
+      const hasFields =
+        intInRange(ts.hour, 0, 23) && intInRange(ts.day, 1, 31) &&
+        intInRange(ts.month, 1, 12) && intInRange(ts.year, 1970, 9999);
+      if (!hasFields) return null;
+
+      const hour = Number(ts.hour);
+      const day = Number(ts.day);
+      const month = Number(ts.month);
+      const year = Number(ts.year);
+      const date = new Date(year, month - 1, day, hour, 0, 0, 0);
+      if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+      return timestampFromDate(date);
+    }
+
+    function normalizeEntry(raw) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+      const symptom = typeof raw.symptom === 'string' ? raw.symptom.trim().slice(0, MAX_SYMPTOM) : '';
+      if (!symptom) return null;
+
+      // Accept the current `locations` array and the older single `location` field.
+      let rawLocations = raw.locations;
+      if (rawLocations === undefined || rawLocations === null) rawLocations = raw.location;
+      const locationList = Array.isArray(rawLocations) ? rawLocations : rawLocations ? [rawLocations] : [];
+      const locations = [];
+      const seenLocations = new Set();
+      for (const rawLoc of locationList) {
+        const locId = typeof rawLoc === 'string' ? rawLoc : rawLoc && typeof rawLoc === 'object' ? rawLoc.id : '';
+        const loc = LOC_BY_ID.get(locId);
+        if (!loc || seenLocations.has(loc.id)) continue;
+        seenLocations.add(loc.id);
+        locations.push({ id: loc.id, label: loc.label, group: loc.group });
+      }
+      if (!locations.length) return null;
+
+      if (raw.intensity === null || raw.intensity === undefined || raw.intensity === '') return null;
+      const intensityNum = Number(raw.intensity);
+      if (!Number.isFinite(intensityNum)) return null;
+      const intensity = Math.round(intensityNum);
+      if (intensity < 1 || intensity > 10) return null;
+
+      const notes = typeof raw.notes === 'string' ? raw.notes.slice(0, MAX_NOTES) : '';
+      const timestamp = normalizeTimestamp(raw.timestamp);
+      if (!timestamp) return null;
+
+      const id = typeof raw.id === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(raw.id) ? raw.id : uid();
+
+      return {
+        id,
+        symptom,
+        locations,
+        intensity,
+        notes,
+        timestamp
+      };
+    }
+
+    function sortNewestFirst(a, b) {
+      return Date.parse(b.timestamp.iso) - Date.parse(a.timestamp.iso);
+    }
+
+    function readStore() {
+      if (!storageOK) return [];
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        const list = Array.isArray(parsed) ? parsed : parsed && Array.isArray(parsed.entries) ? parsed.entries : [];
+        const out = [];
+        const seen = new Set();
+        for (const item of list) {
+          const norm = normalizeEntry(item);
+          if (!norm) continue;
+          if (seen.has(norm.id)) norm.id = uid();
+          seen.add(norm.id);
+          out.push(norm);
+        }
+        return out.sort(sortNewestFirst);
+      } catch (err) {
+        console.warn('Soma: could not read saved entries.', err);
+        return [];
+      }
+    }
+
+    function commit(nextEntries) {
+      const sorted = nextEntries.slice().sort(sortNewestFirst);
+      if (storageOK) {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, entries: sorted }));
+        } catch (err) {
+          showToast('Could not save — browser storage is full or blocked.', { icon: 'alert', duration: 6000 });
+          return false;
+        }
+      }
+      entries = sorted;
+      return true;
+    }
+
+    /* ---------- Symptom picker ---------- */
+
+    function cleanSymptomName(raw) {
+      const collapsed = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim().slice(0, MAX_SYMPTOM);
+      if (!collapsed) return '';
+      return collapsed.charAt(0).toUpperCase() + collapsed.slice(1);
+    }
+
+    function findExistingSymptom(raw) {
+      const key = cleanSymptomName(raw).toLowerCase();
+      if (!key) return null;
+      for (const name of PRESET_SYMPTOMS) {
+        if (name.toLowerCase() === key) return name;
+      }
+      for (const name of customSymptoms) {
+        if (name.toLowerCase() === key) return name;
+      }
+      return null;
+    }
+
+    function sanitizeCustomList(list) {
+      const out = [];
+      if (!Array.isArray(list)) return out;
+      const seen = new Set(PRESET_SYMPTOMS.map(name => name.toLowerCase()));
+      for (const item of list) {
+        if (typeof item !== 'string') continue;
+        const name = cleanSymptomName(item);
+        const key = name.toLowerCase();
+        if (!name || seen.has(key)) continue;
+        seen.add(key);
+        out.push(name);
+        if (out.length >= MAX_CUSTOM_SYMPTOMS) break;
+      }
+      return out;
+    }
+
+    function readCustomSymptoms() {
+      if (!storageOK) return [];
+      try {
+        const raw = window.localStorage.getItem(SYMPTOM_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return sanitizeCustomList(Array.isArray(parsed) ? parsed : parsed && parsed.custom);
+      } catch (err) {
+        console.warn('Soma: could not read the custom symptom list.', err);
+        return [];
+      }
+    }
+
+    function writeCustomSymptoms(next, options = {}) {
+      if (!storageOK) return true;
+      try {
+        window.localStorage.setItem(SYMPTOM_KEY, JSON.stringify({ version: 1, custom: next }));
+        return true;
+      } catch (err) {
+        if (!options.silent) {
+          showToast('Could not save your symptom list — browser storage is full or blocked.', { icon: 'alert', duration: 6000 });
+        }
+        return false;
+      }
+    }
+
+    function buildSymptomChip(name) {
+      const chip = el('button', 'chip', name);
+      chip.type = 'button';
+      chip.dataset.symptom = name;
+      chip.setAttribute('aria-pressed', String(name === selectedSymptom));
+      return chip;
+    }
+
+    function buildCustomSymptomChip(name) {
+      const wrap = el('span', 'chip-wrap');
+      wrap.classList.toggle('is-selected', name === selectedSymptom);
+
+      const chip = el('button', 'chip', name);
+      chip.type = 'button';
+      chip.dataset.symptom = name;
+      chip.setAttribute('aria-pressed', String(name === selectedSymptom));
+
+      const remove = el('button', 'chip-remove');
+      remove.type = 'button';
+      remove.dataset.removeSymptom = name;
+      remove.setAttribute('aria-label', `Delete ${name} from your symptoms`);
+      remove.title = `Delete ${name}`;
+      remove.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+      wrap.append(chip, remove);
+      return wrap;
+    }
+
+    function renderSymptomChips() {
+      const presetFrag = document.createDocumentFragment();
+      for (const name of PRESET_SYMPTOMS) presetFrag.append(buildSymptomChip(name));
+      els.presetChips.replaceChildren(presetFrag);
+
+      const customFrag = document.createDocumentFragment();
+      for (const name of customSymptoms) customFrag.append(buildCustomSymptomChip(name));
+      els.customChips.replaceChildren(customFrag);
+      els.customSymptomGroup.hidden = customSymptoms.length === 0;
+    }
+
+    function syncSymptomSelection() {
+      els.symptomPicker.querySelectorAll('.chip').forEach(chip => {
+        const selected = chip.dataset.symptom === selectedSymptom;
+        chip.classList.toggle('is-selected', selected);
+        chip.setAttribute('aria-pressed', String(selected));
+        const wrap = chip.closest('.chip-wrap');
+        if (wrap) wrap.classList.toggle('is-selected', selected);
+      });
+    }
+
+    function selectSymptom(name, options = {}) {
+      const previous = selectedSymptom;
+      const canonical = name ? (findExistingSymptom(name) || '') : '';
+      selectedSymptom = canonical;
+      if (options.clearInput !== false) els.newSymptom.value = '';
+      setFieldError(els.newSymptom, '');
+      syncSymptomSelection();
+
+      if (options.announce !== false) {
+        if (canonical) {
+          els.symptomStatus.textContent = options.added ? `${canonical} added and selected.` : `${canonical} selected.`;
+        } else if (previous) {
+          els.symptomStatus.textContent = `${previous} cleared.`;
+        }
+      }
+    }
+
+    function addSymptomFromInput() {
+      const name = cleanSymptomName(els.newSymptom.value);
+      if (!name) {
+        setFieldError(els.newSymptom, 'Type a symptom to add, or choose one above.');
+        els.newSymptom.focus({ preventScroll: true });
+        return null;
+      }
+
+      const existing = findExistingSymptom(name);
+      if (existing) {
+        selectSymptom(existing);
+        els.newSymptom.focus({ preventScroll: true });
+        return existing;
+      }
+
+      if (customSymptoms.length >= MAX_CUSTOM_SYMPTOMS) {
+        setFieldError(els.newSymptom, `You’ve reached the limit of ${MAX_CUSTOM_SYMPTOMS} custom symptoms.`);
+        els.newSymptom.focus({ preventScroll: true });
+        return null;
+      }
+
+      const next = [...customSymptoms, name];
+      if (!writeCustomSymptoms(next)) {
+        els.newSymptom.focus({ preventScroll: true });
+        return null;
+      }
+
+      customSymptoms = next;
+      renderSymptomChips();
+      selectSymptom(name, { added: true });
+      els.newSymptom.focus({ preventScroll: true });
+      return name;
+    }
+
+    function resolveSymptomForSubmit() {
+      const typed = cleanSymptomName(els.newSymptom.value);
+      if (!typed) return selectedSymptom || '';
+
+      const existing = findExistingSymptom(typed);
+      if (existing) {
+        selectedSymptom = existing;
+        els.newSymptom.value = '';
+        syncSymptomSelection();
+        return existing;
+      }
+
+      if (customSymptoms.length >= MAX_CUSTOM_SYMPTOMS) {
+        setFieldError(els.newSymptom, `You’ve reached the limit of ${MAX_CUSTOM_SYMPTOMS} custom symptoms.`);
+        els.newSymptom.focus({ preventScroll: true });
+        return '';
+      }
+
+      const next = [...customSymptoms, typed];
+      if (!writeCustomSymptoms(next)) {
+        els.newSymptom.focus({ preventScroll: true });
+        return '';
+      }
+
+      customSymptoms = next;
+      selectedSymptom = typed;
+      els.newSymptom.value = '';
+      renderSymptomChips();
+      return typed;
+    }
+
+    function deleteCustomSymptom(name) {
+      const index = customSymptoms.indexOf(name);
+      if (index === -1) return false;
+
+      const next = customSymptoms.filter((_, i) => i !== index);
+      if (!writeCustomSymptoms(next)) return false;
+
+      const wasSelected = selectedSymptom === name;
+      customSymptoms = next;
+      if (wasSelected) selectedSymptom = '';
+      renderSymptomChips();
+      if (wasSelected) setFieldError(els.newSymptom, '');
+      els.symptomStatus.textContent = `${name} removed from your symptoms.`;
+
+      const removeButtons = els.customChips.querySelectorAll('.chip-remove');
+      if (removeButtons.length) removeButtons[Math.min(index, removeButtons.length - 1)].focus({ preventScroll: true });
+      else els.newSymptom.focus({ preventScroll: true });
+
+      showToast(`“${name}” removed from your symptoms`, {
+        icon: 'trash',
+        action: { label: 'Undo', onClick: () => undoDeleteCustomSymptom(name, index) },
+        duration: 8000
+      });
+      return true;
+    }
+
+    function undoDeleteCustomSymptom(name, index) {
+      if (customSymptoms.includes(name)) return;
+      if (customSymptoms.length >= MAX_CUSTOM_SYMPTOMS) {
+        showToast('Could not restore — your symptom list is full.', { icon: 'alert', duration: 5200 });
+        return;
+      }
+
+      const next = customSymptoms.slice();
+      next.splice(Math.min(Math.max(index, 0), next.length), 0, name);
+      if (!writeCustomSymptoms(next)) return;
+
+      customSymptoms = next;
+      renderSymptomChips();
+      els.symptomStatus.textContent = `${name} restored to your symptoms.`;
+
+      const buttons = Array.from(els.customChips.querySelectorAll('.chip-remove'));
+      const restored = buttons.find(button => button.dataset.removeSymptom === name);
+      if (restored) restored.focus({ preventScroll: true });
+
+      showToast('Symptom restored to your list', { icon: 'check' });
+    }
+
+    /* ---------- Toasts ---------- */
+
+    function showToast(message, options = {}) {
+      clearTimeout(toastTimer);
+      const icon = options.icon || 'check';
+      els.toastMsg.textContent = message;
+      els.toastIcon.innerHTML = ICONS[icon] || ICONS.check;
+
+      if (options.action && typeof options.action.onClick === 'function') {
+        els.toastAction.hidden = false;
+        els.toastAction.textContent = options.action.label;
+        els.toastAction.onclick = () => {
+          hideToast();
+          options.action.onClick();
+        };
+      } else {
+        els.toastAction.hidden = true;
+        els.toastAction.onclick = null;
+      }
+
+      // Re-trigger the entrance animation when a toast replaces another one.
+      els.toast.hidden = false;
+      els.toast.style.animation = 'none';
+      void els.toast.offsetWidth;
+      els.toast.style.animation = '';
+
+      toastRemaining = options.duration || (options.action ? 8000 : 4200);
+      toastDeadline = Date.now() + toastRemaining;
+      toastPaused = false;
+      toastTimer = setTimeout(hideToast, toastRemaining);
+    }
+
+    function hideToast() {
+      clearTimeout(toastTimer);
+      toastTimer = 0;
+      toastPaused = false;
+      if (els.toast.contains(document.activeElement)) {
+        if (typeof document.activeElement.blur === 'function') document.activeElement.blur();
+      }
+      els.toast.hidden = true;
+    }
+
+    function pauseToast() {
+      if (els.toast.hidden || toastPaused) return;
+      toastPaused = true;
+      clearTimeout(toastTimer);
+      toastRemaining = Math.max(600, toastDeadline - Date.now());
+    }
+
+    function resumeToast() {
+      if (els.toast.hidden || !toastPaused) return;
+      toastPaused = false;
+      toastDeadline = Date.now() + toastRemaining;
+      toastTimer = setTimeout(hideToast, toastRemaining);
+    }
+
+    /* ---------- Location select + body map ---------- */
+
+    function buildLocationOptions() {
+      const frag = document.createDocumentFragment();
+      for (const group of GROUP_ORDER) {
+        const optgroup = document.createElement('optgroup');
+        optgroup.label = group;
+        for (const loc of LOCATIONS) {
+          if (loc.group !== group) continue;
+          const option = document.createElement('option');
+          option.value = loc.id;
+          option.textContent = loc.label;
+          optgroup.append(option);
+        }
+        frag.append(optgroup);
+      }
+      els.location.append(frag);
+    }
+
+    function applyView(view) {
+      if (view !== 'front' && view !== 'back') return;
+      currentView = view;
+
+      els.bodyMap.querySelectorAll('.map-view').forEach(group => {
+        const active = group.dataset.view === view;
+        group.dataset.active = String(active);
+        if (active) group.removeAttribute('aria-hidden');
+        else group.setAttribute('aria-hidden', 'true');
+      });
+      document.querySelectorAll('.seg-btn').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.view === view));
+      });
+      // Selections are kept across view changes so a symptom can span both sides.
+    }
+
+    function syncRegionSelection() {
+      const selected = new Set(selectedLocationIds);
+      els.bodyMap.querySelectorAll('.region').forEach(region => {
+        const isSelected = selected.has(region.dataset.loc);
+        region.classList.toggle('is-selected', isSelected);
+        region.setAttribute('aria-pressed', String(isSelected));
+      });
+    }
+
+    function renderReadout() {
+      const count = selectedLocationIds.length;
+      const shownId = count ? '' : previewId;
+      const state = count ? 'selected' : previewId ? 'preview' : 'empty';
+      const loc = shownId ? LOC_BY_ID.get(shownId) : null;
+      let text = loc ? loc.label : 'Tap a region to select';
+
+      if (count === 1) {
+        const only = LOC_BY_ID.get(selectedLocationIds[0]);
+        text = only ? only.label : '1 location selected';
+      } else if (count > 1) {
+        text = `${count} locations selected`;
+      }
+
+      els.readout.dataset.state = state;
+      els.readoutText.textContent = text;
+      els.clearLocation.hidden = count === 0;
+      els.clearLocation.setAttribute('aria-label', count > 1 ? 'Clear all selected locations' : 'Clear selected location');
+      els.clearLocation.title = count > 1 ? 'Clear locations' : 'Clear location';
+    }
+
+    function setPreview(id) {
+      if (previewId === id) return;
+      previewId = id;
+      renderReadout();
+    }
+
+    function renderSelectedLocations() {
+      const frag = document.createDocumentFragment();
+      for (const id of selectedLocationIds) {
+        const loc = LOC_BY_ID.get(id);
+        if (!loc) continue;
+        const chip = el('span', 'location-chip');
+        chip.append(el('span', '', loc.label));
+
+        const remove = el('button', 'location-remove');
+        remove.type = 'button';
+        remove.dataset.removeLoc = loc.id;
+        remove.setAttribute('aria-label', `Remove ${loc.label}`);
+        remove.title = `Remove ${loc.label}`;
+        remove.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+        chip.append(remove);
+        frag.append(chip);
+      }
+
+      els.selectedLocations.replaceChildren(frag);
+      els.selectedLocations.hidden = selectedLocationIds.length === 0;
+      els.locationCount.hidden = selectedLocationIds.length === 0;
+      els.locationCount.textContent = `${selectedLocationIds.length} selected`;
+    }
+
+    function syncLocationsUI() {
+      els.location.value = '';
+      els.location.classList.add('is-empty');
+      setFieldError(els.location, '');
+      renderSelectedLocations();
+      syncRegionSelection();
+      renderReadout();
+    }
+
+    function addLocation(id, options = {}) {
+      const loc = id ? LOC_BY_ID.get(id) : null;
+      if (!loc) return false;
+
+      if (!selectedLocationIds.includes(loc.id)) {
+        selectedLocationIds.push(loc.id);
+        if (loc.views.length === 1 && loc.views[0] !== currentView) applyView(loc.views[0]);
+      }
+
+      previewId = '';
+      syncLocationsUI();
+      if (options.focusSelect) els.location.focus({ preventScroll: true });
+      return true;
+    }
+
+    function removeLocation(id, options = {}) {
+      const index = selectedLocationIds.indexOf(id);
+      if (index === -1) return;
+
+      selectedLocationIds.splice(index, 1);
+      syncLocationsUI();
+
+      if (options.restoreFocus) {
+        const buttons = els.selectedLocations.querySelectorAll('.location-remove');
+        if (buttons.length) buttons[Math.min(index, buttons.length - 1)].focus({ preventScroll: true });
+        else els.location.focus({ preventScroll: true });
+      }
+    }
+
+    function toggleLocation(id) {
+      if (selectedLocationIds.includes(id)) removeLocation(id);
+      else addLocation(id);
+    }
+
+    function clearLocations(options = {}) {
+      selectedLocationIds = [];
+      previewId = '';
+      syncLocationsUI();
+      if (options.focusSelect) els.location.focus({ preventScroll: true });
+    }
+
+    function regionFromEvent(event) {
+      const target = event.target;
+      if (!target || typeof target.closest !== 'function') return null;
+      const region = target.closest('.region');
+      if (!region) return null;
+      const view = region.closest('.map-view');
+      if (!view || view.dataset.active !== 'true') return null;
+      return region;
+    }
+
+    /* ---------- Form helpers ---------- */
+
+    function setFieldError(input, message) {
+      const errorEl = $(input.dataset.error || input.id + '-error');
+      const field = input.closest('.field');
+      if (message) {
+        if (errorEl) {
+          errorEl.textContent = message;
+          errorEl.hidden = false;
+        }
+        input.setAttribute('aria-invalid', 'true');
+        if (field) field.classList.add('has-error');
+      } else {
+        if (errorEl) {
+          errorEl.textContent = '';
+          errorEl.hidden = true;
+        }
+        input.removeAttribute('aria-invalid');
+        if (field) field.classList.remove('has-error');
+      }
+    }
+
+    function clearAllErrors() {
+      setFieldError(els.newSymptom, '');
+      setFieldError(els.location, '');
+    }
+
+    function syncIntensity() {
+      const info = severityInfo(els.intensity.value);
+      const t = (info.value - 1) / 9;
+      els.intensity.value = String(info.value);
+      els.intensity.style.setProperty('--level-color', info.color);
+      els.intensity.style.setProperty('--t', t.toFixed(4));
+      els.intensityReadout.style.setProperty('--level-color', info.color);
+      els.intensityReadout.style.setProperty('--level-soft', info.soft);
+      els.intensityNumber.textContent = String(info.value);
+      els.intensityWord.textContent = info.label;
+      els.intensity.setAttribute('aria-valuetext', `${info.value} out of 10, ${info.label}`);
+    }
+
+    function updateNotesCount() {
+      const len = els.notes.value.length;
+      els.notesCount.textContent = `${len} / ${MAX_NOTES}`;
+      els.notesCount.classList.toggle('is-near', len >= 900);
+    }
+
+    function resetForm(options = {}) {
+      els.form.reset();
+      clearAllErrors();
+      previewId = '';
+      selectedLocationIds = [];
+      selectedSymptom = '';
+      els.symptomStatus.textContent = '';
+      syncLocationsUI();
+      syncIntensity();
+      updateNotesCount();
+      renderSymptomChips();
+      if (options.focus) els.newSymptom.focus({ preventScroll: true });
+    }
+
+    function validateForm() {
+      clearAllErrors();
+      let firstInvalid = null;
+
+      if (!selectedSymptom && !cleanSymptomName(els.newSymptom.value)) {
+        setFieldError(els.newSymptom, 'Choose a symptom, or add your own.');
+        firstInvalid = els.newSymptom;
+      }
+
+      if (!selectedLocationIds.length) {
+        setFieldError(els.location, 'Choose at least one location, or tap the body map.');
+        if (!firstInvalid) firstInvalid = els.location;
+      }
+
+      if (firstInvalid) {
+        firstInvalid.focus({ preventScroll: false });
+        return false;
+      }
+      return true;
+    }
+
+    function handleSubmit(event) {
+      event.preventDefault();
+      if (!validateForm()) return;
+
+      const symptom = resolveSymptomForSubmit();
+      if (!symptom) return;
+
+      const locations = selectedLocationIds.map(id => {
+        const loc = LOC_BY_ID.get(id);
+        return { id: loc.id, label: loc.label, group: loc.group };
+      });
+
+      const now = new Date();
+      const entry = {
+        id: uid(),
+        symptom,
+        locations,
+        intensity: severityInfo(els.intensity.value).value,
+        notes: els.notes.value.trim().slice(0, MAX_NOTES),
+        timestamp: {
+          iso: now.toISOString(),
+          hour: now.getHours(),
+          day: now.getDate(),
+          month: now.getMonth() + 1,
+          year: now.getFullYear()
+        }
+      };
+
+      lastDeleted = null;
+      if (!commit([entry, ...entries])) return;
+
+      freshId = entry.id;
+      resetForm({ focus: true });
+      renderAll();
+      if (storageOK) {
+        showToast('Entry saved to this browser', { icon: 'check' });
+      } else {
+        showToast('Entry added for this session only — browser storage is blocked.', { icon: 'alert', duration: 5200 });
+      }
+    }
+
+    /* ---------- Rendering ---------- */
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function statNode(label, value) {
+      const span = el('span', 'stat');
+      span.append(label + ' ', el('strong', '', value));
+      return span;
+    }
+
+    function sepNode() {
+      return el('span', 'sep', '·');
+    }
+
+    function formatDayHeading(date) {
+      const diff = dayDiffFromToday(date);
+      if (diff === 0) return { title: 'Today', date: fmtDateWeekday.format(date) };
+      if (diff === 1) return { title: 'Yesterday', date: fmtDateWeekday.format(date) };
+      return { title: fmtWeekday.format(date), date: fmtDate.format(date) };
+    }
+
+    function buildEntryNode(entry, isFresh) {
+      const date = new Date(entry.timestamp.iso);
+      const timeText = fmtTime.format(date);
+      const info = severityInfo(entry.intensity);
+
+      const li = el('li', 'entry' + (isFresh ? ' is-fresh' : ''));
+      li.dataset.id = entry.id;
+
+      const time = el('time', 'entry-time', timeText);
+      time.dateTime = entry.timestamp.iso;
+      time.title = `Logged ${fmtDate.format(date)} at ${timeText}`;
+
+      const main = el('div', 'entry-main');
+      const titleRow = el('div', 'entry-title-row');
+      titleRow.append(el('h4', 'entry-symptom', entry.symptom));
+
+      const pinSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.1 7-11.5A7 7 0 0 0 5 9.5C5 14.9 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.2"/></svg>';
+      for (const location of entry.locations) {
+        const locChip = el('span', 'entry-location');
+        locChip.innerHTML = pinSvg;
+        locChip.append(document.createTextNode(location.label));
+        titleRow.append(locChip);
+      }
+      main.append(titleRow);
+
+      if (entry.notes) main.append(el('p', 'entry-notes', entry.notes));
+
+      const actions = el('div', 'entry-actions');
+      const severity = el('span', 'severity');
+      severity.style.setProperty('--level-color', info.color);
+      severity.style.setProperty('--level-soft', info.soft);
+      severity.title = `Intensity ${info.value} of 10 — ${info.label}`;
+      severity.append(el('strong', '', String(info.value)), el('span', 'sev-den', '/10'), el('span', 'sev-word', info.label));
+      actions.append(severity);
+
+      const del = el('button', 'icon-btn entry-delete');
+      del.type = 'button';
+      del.dataset.id = entry.id;
+      del.title = 'Delete entry';
+      del.setAttribute('aria-label', `Delete ${entry.symptom} entry from ${timeText}`);
+      del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M7 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M10 11v6M14 11v6"/></svg>';
+      actions.append(del);
+
+      li.append(time, main, actions);
+      return li;
+    }
+
+    function renderEntries() {
+      const container = els.entries;
+      container.replaceChildren();
+
+      const count = entries.length;
+      els.entryCount.textContent = String(count);
+      els.entryCountSr.textContent = `${count} ${plural(count, 'entry', 'entries')}`;
+      els.emptyState.hidden = count > 0;
+      container.hidden = count === 0;
+
+      const fresh = freshId;
+      freshId = null;
+
+      if (!count) return;
+
+      const frag = document.createDocumentFragment();
+      let currentGroup = null;
+      let currentList = null;
+      let lastKey = '';
+
+      for (const entry of entries) {
+        const date = new Date(entry.timestamp.iso);
+        const key = dayKey(date);
+
+        if (key !== lastKey) {
+          lastKey = key;
+          currentGroup = el('section', 'day-group');
+          const heading = el('h3', 'day-heading');
+          const labels = formatDayHeading(date);
+          const title = el('span', 'day-title', labels.title);
+          const dateEl = el('time', 'day-date', labels.date);
+          dateEl.dateTime = key;
+          heading.append(title, dateEl);
+          currentGroup.append(heading);
+
+          currentList = el('ol', 'entry-list');
+          currentGroup.append(currentList);
+          frag.append(currentGroup);
+        }
+
+        currentList.append(buildEntryNode(entry, entry.id === fresh));
+      }
+
+      container.append(frag);
+    }
+
+    function renderSummary() {
+      const node = els.logSummary;
+      node.replaceChildren();
+      if (!entries.length) {
+        node.hidden = true;
+        return;
+      }
+      node.hidden = false;
+
+      const count = entries.length;
+      const total = entries.reduce((sum, entry) => sum + entry.intensity, 0);
+      const average = (total / count).toFixed(1);
+
+      const counts = new Map();
+      for (const entry of entries) {
+        for (const location of entry.locations) {
+          counts.set(location.label, (counts.get(location.label) || 0) + 1);
+        }
+      }
+      let topLabel = '';
+      let topCount = 0;
+      for (const [label, n] of counts) {
+        if (n > topCount) {
+          topLabel = label;
+          topCount = n;
+        }
+      }
+
+      const latest = new Date(entries[0].timestamp.iso);
+      const diff = dayDiffFromToday(latest);
+      const latestDay = diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : fmtDate.format(latest);
+      const topStat = topCount > 1 || counts.size === 1
+        ? statNode('Most logged', topLabel)
+        : statNode('Locations logged', String(counts.size));
+
+      node.append(
+        statNode('Average intensity', average),
+        sepNode(),
+        topStat,
+        sepNode(),
+        statNode('Latest', `${latestDay}, ${fmtTime.format(latest)}`)
+      );
+    }
+
+    function renderActions() {
+      const empty = entries.length === 0;
+      els.exportDocxBtn.disabled = empty;
+      els.exportBtn.disabled = empty;
+      els.clearBtn.disabled = empty;
+    }
+
+    function renderAll() {
+      renderEntries();
+      renderSummary();
+      renderActions();
+    }
+
+    /* ---------- Delete, undo, clear ---------- */
+
+    function handleDelete(id, index) {
+      const entry = entries.find(item => item.id === id);
+      if (!entry) return;
+      const next = entries.filter(item => item.id !== id);
+      if (!commit(next)) return;
+
+      lastDeleted = entry;
+      freshId = null;
+      renderAll();
+
+      showToast('Entry deleted', {
+        icon: 'trash',
+        action: { label: 'Undo', onClick: undoDelete },
+        duration: 8000
+      });
+
+      const buttons = els.entries.querySelectorAll('.entry-delete');
+      if (buttons.length) {
+        const target = buttons[Math.min(Math.max(index, 0), buttons.length - 1)];
+        if (target) target.focus({ preventScroll: true });
+      } else {
+        els.newSymptom.focus({ preventScroll: true });
+      }
+    }
+
+    function undoDelete() {
+      if (!lastDeleted) return;
+      const entry = lastDeleted;
+      lastDeleted = null;
+      if (entries.some(item => item.id === entry.id)) return;
+      if (!commit([entry, ...entries])) {
+        lastDeleted = entry;
+        return;
+      }
+
+      freshId = entry.id;
+      renderAll();
+      showToast('Entry restored', { icon: 'check' });
+
+      const buttons = Array.from(els.entries.querySelectorAll('.entry-delete'));
+      const restored = buttons.find(btn => btn.dataset.id === entry.id);
+      if (restored) restored.focus({ preventScroll: true });
+    }
+
+    function openClearDialog() {
+      if (!entries.length) return;
+      els.clearCount.textContent = String(entries.length);
+      if (typeof els.clearDialog.showModal === 'function') {
+        els.clearDialog.showModal();
+      } else if (window.confirm(`Remove all ${entries.length} entries from this browser? This can't be undone.`)) {
+        clearEverything();
+      }
+    }
+
+    function clearEverything() {
+      if (!entries.length) return;
+      lastDeleted = null;
+      freshId = null;
+      if (!commit([])) return;
+      if (els.clearDialog.open) els.clearDialog.close();
+      renderAll();
+      showToast('All entries cleared from this browser', { icon: 'trash' });
+      els.newSymptom.focus({ preventScroll: true });
+    }
+
+    /* ---------- Export / import ---------- */
+
+    function triggerDownload(content, mimeType, filename) {
+      const blob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.style.display = 'none';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function exportFilename(now, extension) {
+      return `soma-symptom-log-${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}.${extension}`;
+    }
+
+    function exportEntries() {
+      if (!entries.length) return;
+      const now = new Date();
+      const payload = {
+        app: 'Soma',
+        format: 'soma-symptom-log',
+        version: 1,
+        exportedAt: now.toISOString(),
+        customSymptoms: customSymptoms.slice(),
+        entries
+      };
+      triggerDownload(JSON.stringify(payload, null, 2), 'application/json', exportFilename(now, 'json'));
+
+      const count = entries.length;
+      showToast(`Exported ${count} ${plural(count, 'entry', 'entries')} as JSON`, { icon: 'download' });
+    }
+
+    /* ---------- Word (.docx) report ---------- */
+
+    const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    const DOCX_LABEL_WIDTH = 1900;
+    const DOCX_VALUE_WIDTH = 8180;
+    const DOCX_CONTENT_WIDTH = DOCX_LABEL_WIDTH + DOCX_VALUE_WIDTH;
+
+    const DOCX_CONTENT_TYPES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+  <Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>
+  <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
+  <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
+</Types>`;
+
+    const DOCX_ROOT_RELS_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>
+</Relationships>`;
+
+    const DOCX_DOCUMENT_RELS_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>
+</Relationships>`;
+
+    const DOCX_SETTINGS_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:zoom w:percent="100"/>
+  <w:defaultTabStop w:val="720"/>
+  <w:characterSpacingControl w:val="doNotCompress"/>
+  <w:compat>
+    <w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/>
+  </w:compat>
+</w:settings>`;
+
+    const DOCX_APP_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">
+  <Application>Soma</Application>
+</Properties>`;
+
+    const DOCX_STYLES_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:docDefaults>
+    <w:rPrDefault>
+      <w:rPr>
+        <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/>
+        <w:color w:val="14263A"/>
+        <w:sz w:val="21"/>
+        <w:szCs w:val="21"/>
+        <w:lang w:val="en-US"/>
+      </w:rPr>
+    </w:rPrDefault>
+    <w:pPrDefault>
+      <w:pPr>
+        <w:spacing w:after="80" w:line="264" w:lineRule="auto"/>
+      </w:pPr>
+    </w:pPrDefault>
+  </w:docDefaults>
+  <w:style w:type="paragraph" w:default="1" w:styleId="Normal">
+    <w:name w:val="Normal"/>
+    <w:qFormat/>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Title">
+    <w:name w:val="Title"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Meta"/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:keepNext/>
+      <w:spacing w:before="0" w:after="100" w:line="240" w:lineRule="auto"/>
+    </w:pPr>
+    <w:rPr>
+      <w:b/>
+      <w:bCs/>
+      <w:color w:val="1E3F78"/>
+      <w:sz w:val="44"/>
+      <w:szCs w:val="44"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Meta">
+    <w:name w:val="Report Meta"/>
+    <w:basedOn w:val="Normal"/>
+    <w:pPr>
+      <w:spacing w:before="0" w:after="20" w:line="240" w:lineRule="auto"/>
+    </w:pPr>
+    <w:rPr>
+      <w:color w:val="536A72"/>
+      <w:sz w:val="19"/>
+      <w:szCs w:val="19"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading1">
+    <w:name w:val="Heading 1"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:keepNext/>
+      <w:keepLines/>
+      <w:pBdr>
+        <w:bottom w:val="single" w:sz="8" w:space="4" w:color="3E6392"/>
+      </w:pBdr>
+      <w:spacing w:before="260" w:after="100" w:line="240" w:lineRule="auto"/>
+      <w:outlineLvl w:val="0"/>
+    </w:pPr>
+    <w:rPr>
+      <w:b/>
+      <w:bCs/>
+      <w:color w:val="1E3F78"/>
+      <w:sz w:val="26"/>
+      <w:szCs w:val="26"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Spacer">
+    <w:name w:val="Spacer"/>
+    <w:basedOn w:val="Normal"/>
+    <w:pPr>
+      <w:spacing w:before="0" w:after="0" w:line="200" w:lineRule="auto"/>
+    </w:pPr>
+    <w:rPr>
+      <w:sz w:val="10"/>
+      <w:szCs w:val="10"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="CellLabel">
+    <w:name w:val="Cell Label"/>
+    <w:basedOn w:val="Normal"/>
+    <w:pPr>
+      <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+    </w:pPr>
+    <w:rPr>
+      <w:b/>
+      <w:bCs/>
+      <w:color w:val="1E3F78"/>
+      <w:sz w:val="18"/>
+      <w:szCs w:val="18"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="CellValue">
+    <w:name w:val="Cell Value"/>
+    <w:basedOn w:val="Normal"/>
+    <w:pPr>
+      <w:spacing w:before="0" w:after="40" w:line="252" w:lineRule="auto"/>
+    </w:pPr>
+    <w:rPr>
+      <w:color w:val="14263A"/>
+      <w:sz w:val="20"/>
+      <w:szCs w:val="20"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="FooterNote">
+    <w:name w:val="Footer Note"/>
+    <w:basedOn w:val="Normal"/>
+    <w:pPr>
+      <w:pBdr>
+        <w:top w:val="single" w:sz="4" w:space="8" w:color="C8DDD9"/>
+      </w:pBdr>
+      <w:spacing w:before="260" w:after="60" w:line="240" w:lineRule="auto"/>
+    </w:pPr>
+    <w:rPr>
+      <w:color w:val="536A72"/>
+      <w:sz w:val="19"/>
+      <w:szCs w:val="19"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="FooterText">
+    <w:name w:val="Footer Text"/>
+    <w:basedOn w:val="Normal"/>
+    <w:pPr>
+      <w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>
+    </w:pPr>
+    <w:rPr>
+      <w:color w:val="536A72"/>
+      <w:sz w:val="18"/>
+      <w:szCs w:val="18"/>
+    </w:rPr>
+  </w:style>
+</w:styles>`;
+
+    function xmlEscape(value) {
+      return String(value == null ? '' : value)
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+    }
+
+    function docxParagraph(text, styleId) {
+      const pPr = styleId ? `<w:pPr><w:pStyle w:val="${styleId}"/></w:pPr>` : '';
+      const value = String(text == null ? '' : text);
+      const runs = value === '' ? '' : `<w:r><w:t xml:space="preserve">${xmlEscape(value)}</w:t></w:r>`;
+      return `<w:p>${pPr}${runs}</w:p>`;
+    }
+
+    function docxEntryTable(rows) {
+      const borders = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']
+        .map(side => `<w:${side} w:val="single" w:sz="4" w:space="0" w:color="C8DDD9"/>`)
+        .join('');
+      const parts = [];
+      parts.push(
+        `<w:tbl><w:tblPr><w:tblW w:w="${DOCX_CONTENT_WIDTH}" w:type="dxa"/><w:tblBorders>${borders}</w:tblBorders>` +
+        `<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="80" w:type="dxa"/><w:left w:w="120" w:type="dxa"/>` +
+        `<w:bottom w:w="80" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar></w:tblPr>` +
+        `<w:tblGrid><w:gridCol w:w="${DOCX_LABEL_WIDTH}"/><w:gridCol w:w="${DOCX_VALUE_WIDTH}"/></w:tblGrid>`
+      );
+      for (const row of rows) {
+        if (row.value === null || row.value === undefined || row.value === '') continue;
+        const lines = String(row.value).replace(/\r\n?/g, '\n').split('\n');
+        const valueParagraphs = lines.map(line => docxParagraph(line, 'CellValue')).join('');
+        parts.push(
+          `<w:tr><w:tc><w:tcPr><w:tcW w:w="${DOCX_LABEL_WIDTH}" w:type="dxa"/>` +
+          `<w:shd w:val="clear" w:color="auto" w:fill="EAF4F2"/><w:vAlign w:val="top"/></w:tcPr>${docxParagraph(row.label, 'CellLabel')}</w:tc>` +
+          `<w:tc><w:tcPr><w:tcW w:w="${DOCX_VALUE_WIDTH}" w:type="dxa"/><w:vAlign w:val="top"/></w:tcPr>${valueParagraphs}</w:tc></w:tr>`
+        );
+      }
+      parts.push('</w:tbl>');
+      return parts.join('');
+    }
+
+    function docxCoreXml(now) {
+      const stamp = now.toISOString().replace(/\.\d{3}Z$/, 'Z');
+      return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <dc:title>Symptom Log</dc:title>
+  <dc:creator>Soma</dc:creator>
+  <cp:lastModifiedBy>Soma</cp:lastModifiedBy>
+  <dcterms:created xsi:type="dcterms:W3CDTF">${stamp}</dcterms:created>
+  <dcterms:modified xsi:type="dcterms:W3CDTF">${stamp}</dcterms:modified>
+</cp:coreProperties>`;
+    }
+
+    function buildDocxDocument(groupBy, now = new Date()) {
+      const count = entries.length;
+      const oldestFirst = entries.slice().sort((a, b) => Date.parse(a.timestamp.iso) - Date.parse(b.timestamp.iso));
+      const total = entries.reduce((sum, entry) => sum + entry.intensity, 0);
+      const locationCounts = new Map();
+      for (const entry of entries) {
+        for (const location of entry.locations) {
+          locationCounts.set(location.label, (locationCounts.get(location.label) || 0) + 1);
+        }
+      }
+      let topLabel = '';
+      let topCount = 0;
+      for (const [label, n] of locationCounts) {
+        if (n > topCount) {
+          topLabel = label;
+          topCount = n;
+        }
+      }
+
+      const firstDay = fmtDate.format(new Date(oldestFirst[0].timestamp.iso));
+      const lastDay = fmtDate.format(new Date(oldestFirst[count - 1].timestamp.iso));
+      const byLocation = groupBy === 'location';
+      const summary = [`Average intensity: ${(total / count).toFixed(1)} / 10`];
+      if (topCount > 1 || locationCounts.size === 1) {
+        summary.push(`Most logged location: ${topLabel} (${topCount} of ${count} ${plural(count, 'entry', 'entries')})`);
+      } else {
+        summary.push(`Locations logged: ${locationCounts.size}`);
+      }
+
+      const body = [];
+      body.push(docxParagraph('Symptom Log', 'Title'));
+      body.push(docxParagraph(`Prepared: ${fmtDateTime.format(now)}`, 'Meta'));
+      body.push(docxParagraph(`Entries: ${count} · Date range: ${firstDay === lastDay ? firstDay : `${firstDay} – ${lastDay}`}`, 'Meta'));
+      body.push(docxParagraph(summary.join(' · '), 'Meta'));
+      body.push(docxParagraph(`Organized by: ${byLocation ? 'Body location (A–Z)' : 'Chronological (oldest first)'}`, 'Meta'));
+
+      const addEntry = (entry, includeDate) => {
+        const date = new Date(entry.timestamp.iso);
+        const rows = [
+          includeDate
+            ? { label: 'Date & time', value: `${fmtDate.format(date)} · ${fmtTime.format(date)}` }
+            : { label: 'Time', value: fmtTime.format(date) },
+          { label: 'Symptom', value: entry.symptom },
+          { label: 'Locations', value: entry.locations.map(location => location.label).join(', ') }
+        ];
+        const info = severityInfo(entry.intensity);
+        rows.push({ label: 'Intensity', value: `${info.value}/10 (${info.label})` });
+        if (entry.notes && entry.notes.trim()) rows.push({ label: 'Notes', value: entry.notes.trim() });
+        body.push(docxEntryTable(rows));
+        body.push(docxParagraph('', 'Spacer'));
+      };
+
+      if (byLocation) {
+        // An entry with several locations appears in each matching section, with the full list in its Locations row.
+        const groups = new Map();
+        for (const entry of oldestFirst) {
+          for (const location of entry.locations) {
+            if (!groups.has(location.label)) groups.set(location.label, []);
+            groups.get(location.label).push(entry);
+          }
+        }
+        const sortedGroups = Array.from(groups.entries()).sort((a, b) => a[0].localeCompare(b[0], locale, { sensitivity: 'base' }));
+        for (const [label, items] of sortedGroups) {
+          body.push(docxParagraph(`${label} — ${items.length} ${plural(items.length, 'entry', 'entries')}`, 'Heading1'));
+          for (const entry of items) addEntry(entry, true);
+        }
+      } else {
+        let lastKey = '';
+        for (const entry of oldestFirst) {
+          const date = new Date(entry.timestamp.iso);
+          const key = dayKey(date);
+          if (key !== lastKey) {
+            body.push(docxParagraph(fmtDateLong.format(date), 'Heading1'));
+            lastKey = key;
+          }
+          addEntry(entry, false);
+        }
+      }
+
+      body.push(docxParagraph(`End of log. ${count} ${plural(count, 'entry', 'entries')}.`, 'FooterNote'));
+      body.push(docxParagraph('Generated from entries stored in the user\'s browser. This is a personal record, not a medical assessment.', 'FooterText'));
+      body.push('<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1080" w:right="1080" w:bottom="1080" w:left="1080" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>');
+
+      return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+        body.join('') + '</w:body></w:document>';
+    }
+
+    const CRC32_TABLE = (() => {
+      const table = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        table[n] = c >>> 0;
+      }
+      return table;
+    })();
+
+    function crc32(bytes) {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) c = CRC32_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function createZipBlob(files, mimeType, now = new Date()) {
+      const encoder = new TextEncoder();
+      const dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) | ((now.getSeconds() >> 1) & 31);
+      const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 127) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      for (const file of files) {
+        const nameBytes = encoder.encode(file.name);
+        const dataBytes = typeof file.content === 'string' ? encoder.encode(file.content) : file.content;
+        const checksum = crc32(dataBytes);
+
+        const localHeader = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(localHeader.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint16(10, dosTime, true);
+        lv.setUint16(12, dosDate, true);
+        lv.setUint32(14, checksum, true);
+        lv.setUint32(18, dataBytes.length, true);
+        lv.setUint32(22, dataBytes.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        localHeader.set(nameBytes, 30);
+        localParts.push(localHeader, dataBytes);
+
+        const centralHeader = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(centralHeader.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, dosTime, true);
+        cv.setUint16(14, dosDate, true);
+        cv.setUint32(16, checksum, true);
+        cv.setUint32(20, dataBytes.length, true);
+        cv.setUint32(24, dataBytes.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        centralHeader.set(nameBytes, 46);
+        centralParts.push(centralHeader);
+
+        offset += localHeader.length + dataBytes.length;
+      }
+
+      const centralSize = centralParts.reduce((sum, part) => sum + part.length, 0);
+      const end = new Uint8Array(22);
+      const ev = new DataView(end.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, files.length, true);
+      ev.setUint16(10, files.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...localParts, ...centralParts, end], { type: mimeType });
+    }
+
+    function buildDocxBlob(groupBy, now = new Date()) {
+      const files = [
+        { name: '[Content_Types].xml', content: DOCX_CONTENT_TYPES_XML },
+        { name: '_rels/.rels', content: DOCX_ROOT_RELS_XML },
+        { name: 'word/document.xml', content: buildDocxDocument(groupBy, now) },
+        { name: 'word/styles.xml', content: DOCX_STYLES_XML },
+        { name: 'word/settings.xml', content: DOCX_SETTINGS_XML },
+        { name: 'word/_rels/document.xml.rels', content: DOCX_DOCUMENT_RELS_XML },
+        { name: 'docProps/core.xml', content: docxCoreXml(now) },
+        { name: 'docProps/app.xml', content: DOCX_APP_XML }
+      ];
+      return createZipBlob(files, DOCX_MIME, now);
+    }
+
+    function exportDocxReport() {
+      if (!entries.length) return;
+      const now = new Date();
+      const groupBy = els.reportGroup.value === 'location' ? 'location' : 'chronological';
+      triggerDownload(buildDocxBlob(groupBy, now), DOCX_MIME, exportFilename(now, 'docx'));
+      const count = entries.length;
+      showToast(`Exported ${count} ${plural(count, 'entry', 'entries')} as a Word document`, { icon: 'download' });
+    }
+
+    async function importFile(file) {
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        showToast('That file is larger than 2 MB — import a smaller Soma export.', { icon: 'alert' });
+        return;
+      }
+
+      let text;
+      try {
+        text = await file.text();
+      } catch (err) {
+        showToast('Could not read that file. Please try again.', { icon: 'alert' });
+        return;
+      }
+
+      let parsed;
+      try {
+        parsed = JSON.parse(text);
+      } catch (err) {
+        showToast('That file isn’t valid JSON, so nothing was imported.', { icon: 'alert' });
+        return;
+      }
+
+      const list = Array.isArray(parsed) ? parsed : parsed && Array.isArray(parsed.entries) ? parsed.entries : null;
+      if (!list) {
+        showToast('That file doesn’t look like a Soma log export.', { icon: 'alert' });
+        return;
+      }
+
+      const existingIds = new Set(entries.map(entry => entry.id));
+      const importedIds = new Set();
+      const incoming = [];
+      const importedNames = [];
+      let skipped = 0;
+
+      if (parsed && !Array.isArray(parsed) && Array.isArray(parsed.customSymptoms)) {
+        for (const name of parsed.customSymptoms) {
+          if (typeof name === 'string') importedNames.push(name);
+        }
+      }
+
+      for (const raw of list) {
+        const norm = normalizeEntry(raw);
+        if (!norm) {
+          skipped += 1;
+          continue;
+        }
+        if (existingIds.has(norm.id)) {
+          skipped += 1;
+          continue;
+        }
+        if (importedIds.has(norm.id)) norm.id = uid();
+        importedIds.add(norm.id);
+        incoming.push(norm);
+        importedNames.push(norm.symptom);
+      }
+
+      if (!incoming.length) {
+        showToast(
+          skipped
+            ? 'Nothing new to import — those entries are already here or weren’t valid.'
+            : 'No entries were found in that file.',
+          { icon: 'alert', duration: 5200 }
+        );
+        return;
+      }
+
+      lastDeleted = null;
+      if (!commit([...entries, ...incoming])) return;
+      freshId = null;
+
+      // Keep any non-preset symptom names from the file available in the picker.
+      const nextCustom = sanitizeCustomList([...customSymptoms, ...importedNames]);
+      if (nextCustom.length !== customSymptoms.length) {
+        writeCustomSymptoms(nextCustom, { silent: true });
+        customSymptoms = nextCustom;
+        renderSymptomChips();
+      }
+
+      renderAll();
+
+      let msg = `Imported ${incoming.length} ${plural(incoming.length, 'entry', 'entries')}`;
+      if (skipped) msg += ` · skipped ${skipped} ${plural(skipped, 'item', 'items')}`;
+      showToast(msg, { icon: 'upload', duration: 5200 });
+    }
+
+    /* ---------- Misc updates ---------- */
+
+    function updateNow() {
+      const now = new Date();
+      els.nowLabel.textContent = `${fmtNowDate.format(now)} · ${fmtTime.format(now)}`;
+      els.nowLabel.dateTime = now.toISOString();
+    }
+
+    function setStorageBlockedUI() {
+      els.storageAlert.hidden = false;
+      showToast('Browser storage is blocked — entries will only last until you close this tab.', { icon: 'alert', duration: 6500 });
+    }
+
+    /* ---------- About section ---------- */
+
+    function readAboutSeen() {
+      try {
+        if (window.localStorage.getItem(ABOUT_KEY) === '1') return true;
+      } catch (err) { /* fall through to sessionStorage */ }
+      try {
+        return window.sessionStorage.getItem(ABOUT_KEY) === '1';
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function markAboutSeen() {
+      try {
+        window.localStorage.setItem(ABOUT_KEY, '1');
+        return;
+      } catch (err) { /* fall through to sessionStorage */ }
+      try {
+        window.sessionStorage.setItem(ABOUT_KEY, '1');
+      } catch (err) { /* storage is unavailable; the section will show again next load */ }
+    }
+
+    function setAboutOpen(open) {
+      const isOpen = Boolean(open);
+      els.aboutPanel.hidden = !isOpen;
+      els.aboutToggle.setAttribute('aria-expanded', String(isOpen));
+    }
+
+    function initAbout() {
+      if (readAboutSeen()) {
+        setAboutOpen(false);
+        return;
+      }
+      setAboutOpen(true);
+      markAboutSeen();
+    }
+
+    /* ---------- Events ---------- */
+
+    function bindEvents() {
+      els.form.addEventListener('submit', handleSubmit);
+
+      els.form.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+          event.preventDefault();
+          if (typeof els.form.requestSubmit === 'function') els.form.requestSubmit();
+          else handleSubmit(event);
+        }
+      });
+
+      // Symptom picker: chips, custom symptom input, and Enter-to-add
+      els.symptomPicker.addEventListener('click', event => {
+        const target = event.target;
+        if (!target || typeof target.closest !== 'function') return;
+
+        const removeButton = target.closest('.chip-remove');
+        if (removeButton && els.symptomPicker.contains(removeButton)) {
+          deleteCustomSymptom(removeButton.dataset.removeSymptom);
+          return;
+        }
+
+        const chip = target.closest('.chip');
+        if (!chip || !els.symptomPicker.contains(chip)) return;
+        const name = chip.dataset.symptom;
+        if (selectedSymptom === name) selectSymptom('');
+        else selectSymptom(name);
+      });
+
+      els.addSymptomBtn.addEventListener('click', addSymptomFromInput);
+
+      els.newSymptom.addEventListener('input', () => {
+        if (els.newSymptom.value.trim()) {
+          if (selectedSymptom) {
+            selectedSymptom = '';
+            syncSymptomSelection();
+          }
+          setFieldError(els.newSymptom, '');
+        }
+      });
+
+      els.newSymptom.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.metaKey && !event.ctrlKey && !event.altKey && !event.isComposing) {
+          event.preventDefault();
+          addSymptomFromInput();
+        }
+      });
+
+      els.location.addEventListener('change', () => {
+        const id = els.location.value;
+        if (id) addLocation(id);
+        els.location.value = '';
+        els.location.classList.add('is-empty');
+      });
+
+      els.selectedLocations.addEventListener('click', event => {
+        const target = event.target;
+        if (!target || typeof target.closest !== 'function') return;
+        const button = target.closest('.location-remove');
+        if (!button || !els.selectedLocations.contains(button)) return;
+        removeLocation(button.dataset.removeLoc, { restoreFocus: true });
+      });
+
+      els.intensity.addEventListener('input', syncIntensity);
+
+      els.notes.addEventListener('input', updateNotesCount);
+
+      // Front / back toggle
+      document.querySelectorAll('.seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          applyView(btn.dataset.view);
+          setPreview('');
+        });
+      });
+
+      // Body map pointer + keyboard interaction
+      const map = els.bodyMap;
+
+      map.addEventListener('pointerover', event => {
+        const region = regionFromEvent(event);
+        if (region) setPreview(region.dataset.loc);
+      });
+
+      map.addEventListener('pointerout', event => {
+        const region = regionFromEvent(event);
+        if (!region) return;
+        const next = event.relatedTarget && typeof event.relatedTarget.closest === 'function'
+          ? event.relatedTarget.closest('.region')
+          : null;
+        if (next === region) return;
+        if (!next) setPreview('');
+        else if (next.dataset.loc) setPreview(next.dataset.loc);
+      });
+
+      map.addEventListener('pointerleave', () => setPreview(''));
+
+      map.addEventListener('click', event => {
+        const region = regionFromEvent(event);
+        if (!region) return;
+        toggleLocation(region.dataset.loc);
+      });
+
+      map.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar') return;
+        const region = regionFromEvent(event);
+        if (!region) return;
+        event.preventDefault();
+        setPreview('');
+        toggleLocation(region.dataset.loc);
+      });
+
+      map.addEventListener('focusin', event => {
+        const region = regionFromEvent(event);
+        if (region) setPreview(region.dataset.loc);
+      });
+
+      map.addEventListener('focusout', event => {
+        if (!event.relatedTarget || !map.contains(event.relatedTarget)) setPreview('');
+      });
+
+      els.clearLocation.addEventListener('click', () => {
+        clearLocations({ focusSelect: true });
+      });
+
+      // Log actions (event delegation for rebuilt entries)
+      els.entries.addEventListener('click', event => {
+        const target = event.target;
+        if (!target || typeof target.closest !== 'function') return;
+        const button = target.closest('.entry-delete');
+        if (!button || !els.entries.contains(button)) return;
+        const id = button.dataset.id;
+        const all = Array.from(els.entries.querySelectorAll('.entry-delete'));
+        handleDelete(id, all.indexOf(button));
+      });
+
+      els.aboutToggle.addEventListener('click', () => {
+        setAboutOpen(els.aboutPanel.hidden);
+      });
+
+      els.exportDocxBtn.addEventListener('click', exportDocxReport);
+      els.exportBtn.addEventListener('click', exportEntries);
+      els.importBtn.addEventListener('click', () => els.importInput.click());
+      els.importInput.addEventListener('change', () => {
+        const file = els.importInput.files && els.importInput.files[0];
+        els.importInput.value = '';
+        if (file) importFile(file);
+      });
+
+      els.clearBtn.addEventListener('click', openClearDialog);
+      els.confirmClear.addEventListener('click', clearEverything);
+      els.clearDialog.addEventListener('click', event => {
+        if (event.target === els.clearDialog) els.clearDialog.close();
+      });
+
+      // Toast pause on hover / focus
+      els.toast.addEventListener('mouseenter', pauseToast);
+      els.toast.addEventListener('mouseleave', resumeToast);
+      els.toast.addEventListener('focusin', pauseToast);
+      els.toast.addEventListener('focusout', event => {
+        if (!els.toast.contains(event.relatedTarget)) resumeToast();
+      });
+
+      // Keep other open tabs in sync
+      window.addEventListener('storage', event => {
+        if (event.key !== null && event.key !== STORAGE_KEY && event.key !== SYMPTOM_KEY) return;
+        if (!storageOK) return;
+        entries = readStore();
+        customSymptoms = readCustomSymptoms();
+        if (selectedSymptom && !findExistingSymptom(selectedSymptom)) selectedSymptom = '';
+        lastDeleted = null;
+        freshId = null;
+        if (els.clearDialog.open) els.clearDialog.close();
+        renderSymptomChips();
+        renderAll();
+      });
+    }
+
+    /* ---------- Init ---------- */
+
+    function init() {
+      buildLocationOptions();
+
+      const isMac = /Mac|iPhone|iPad|iPod/i.test((navigator.platform || '') + ' ' + (navigator.userAgent || ''));
+      els.kbdMod.textContent = isMac ? '⌘' : 'Ctrl';
+
+      bindEvents();
+
+      storageOK = testStorage();
+      if (!storageOK) setStorageBlockedUI();
+      entries = readStore();
+      customSymptoms = readCustomSymptoms();
+
+      updateNow();
+      setInterval(updateNow, 30000);
+
+      selectedLocationIds = [];
+      previewId = '';
+      syncIntensity();
+      updateNotesCount();
+      renderSymptomChips();
+      applyView('front');
+      syncLocationsUI();
+      initAbout();
+      renderAll();
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>
