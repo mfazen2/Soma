@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#E2F0ED">
-  <title>Soma · Symptom Log</title>
-  <meta name="description" content="A simple symptom log that saves entries in your browser as JSON.">
+  <title>Soma · Health Log</title>
+  <meta name="description" content="A private health log for symptoms, period cycles, and food reactions. Entries stay in your browser and can be exported for doctor visits.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%231E3F78'/%3E%3Ccircle cx='16' cy='11' r='3.2' fill='%23F8FCFB'/%3E%3Cpath d='M9.5 23c1-4.2 4-6.2 6.5-6.2s5.5 2 6.5 6.2' fill='none' stroke='%23F8FCFB' stroke-width='2.8' stroke-linecap='round'/%3E%3Ccircle cx='23.8' cy='8.2' r='2.2' fill='%238FD6BC'/%3E%3C/svg%3E">
   <style>
     :root {
@@ -86,7 +86,7 @@
 
     .skip-link {
       position: fixed;
-      top: 10px;
+      top: -90px;
       left: 10px;
       z-index: 100;
       padding: 10px 16px;
@@ -96,10 +96,9 @@
       font-size: 13px;
       font-weight: 600;
       text-decoration: none;
-      transform: translateY(-160%);
-      transition: transform .15s ease;
+      transition: top .15s ease;
     }
-    .skip-link:focus { transform: translateY(0); }
+    .skip-link:focus { top: 10px; }
 
     /* ---------- Header ---------- */
 
@@ -1354,6 +1353,535 @@
       font-size: 14px;
     }
 
+    /* ---------- Section navigation ---------- */
+
+    .section-nav {
+      border-bottom: 1px solid var(--line);
+      background: rgba(252, 254, 253, .45);
+    }
+    .section-nav-inner {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .section-nav-inner::-webkit-scrollbar { display: none; }
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      flex: none;
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      color: var(--ink-soft);
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: .005em;
+      line-height: 1.2;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color .13s ease, color .13s ease;
+    }
+    .nav-link:hover { background: #EDF5F3; color: var(--ink); }
+    .nav-link.is-active { background: var(--pine); color: #FCFEFD; }
+    .nav-link:focus-visible { outline-offset: 2px; }
+
+    /* ---------- Shared page layout ---------- */
+
+    #main-content { scroll-margin-top: 12px; outline: none; }
+    .view:focus { outline: none; }
+    .view[hidden] { display: none; }
+
+    .page-head {
+      margin: 24px 0 16px;
+      max-width: 78ch;
+    }
+    .page-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -.015em;
+      line-height: 1.25;
+    }
+    .page-sub {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+
+    .panel-card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+    }
+    .panel-body {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 20px 24px 24px;
+    }
+    .panel-copy {
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+    .panel-card .fields {
+      gap: 16px;
+      padding: 20px 24px 24px;
+    }
+    .sub-log { margin-top: 34px; }
+    .section-heading {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -.012em;
+      line-height: 1.25;
+    }
+
+    .field-grid {
+      display: grid;
+      gap: 14px;
+    }
+    .field-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .field-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .field-grid .field { min-width: 0; }
+
+    .when-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+      gap: 8px;
+    }
+    .when-grid .control { min-width: 0; padding: 0 12px; }
+    .control[type="date"], .control[type="time"] { min-width: 0; }
+
+    .link-btn {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 0 2px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--pine);
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 2px;
+    }
+    .link-btn:hover { color: var(--pine-dark); }
+
+    .edit-flag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      font-size: 11.5px;
+      font-weight: 650;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    /* ---------- Cycle page ---------- */
+
+    .cycle-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .overview-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 18px 22px 22px;
+    }
+    .stat-grid { display: grid; gap: 10px; }
+    .stat-card {
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface-2);
+    }
+    .stat-label {
+      margin: 0;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 650;
+      letter-spacing: .06em;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+    .stat-value {
+      margin: 4px 0 0;
+      color: var(--ink);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -.01em;
+      line-height: 1.25;
+    }
+    .stat-note {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .cycle-entry {
+      display: grid;
+      grid-template-columns: 132px minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: start;
+      padding: 16px 14px 16px 18px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--surface);
+      box-shadow: 0 1px 2px rgba(16, 38, 64, .025);
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .cycle-entry:hover { border-color: #B4D2CE; box-shadow: 0 8px 22px -18px rgba(16, 38, 64, .28); }
+    .cycle-entry.is-fresh { animation: fresh-entry 1.9s ease-out both; }
+    .cycle-dates { min-width: 0; }
+    .cycle-start { display: block; color: var(--ink); font-size: 13.5px; font-weight: 650; line-height: 1.4; font-variant-numeric: tabular-nums; }
+    .cycle-duration { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+    .cycle-main { min-width: 0; }
+    .cycle-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .meta-chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #E7F1EF;
+      color: var(--ink-soft);
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+    .meta-chip.flow-heavy { background: var(--accent-soft); color: var(--accent-dark); }
+    .cycle-linkline { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+    .cycle-actions { display: flex; align-items: center; gap: 2px; }
+
+    /* ---------- Food page ---------- */
+
+    .link-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .link-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface-2);
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 1.45;
+      cursor: pointer;
+      transition: border-color .12s ease, background-color .12s ease;
+    }
+    .link-option:hover { border-color: var(--line-strong); background: var(--surface); }
+    .link-option input {
+      width: 16px;
+      height: 16px;
+      margin: 2px 0 0;
+      accent-color: var(--pine);
+      flex: none;
+    }
+    .link-option-main { min-width: 0; }
+    .link-option-title { display: block; overflow-wrap: anywhere; }
+    .link-option-title strong { font-weight: 700; }
+    .link-option-meta { display: block; color: var(--muted); font-size: 12px; }
+    .link-empty { margin: 2px 0 0; }
+
+    #food-reaction-intensity-field.is-disabled .range { cursor: not-allowed; opacity: .55; }
+    #food-reaction-intensity-field.is-disabled .intensity-readout { background: var(--surface-2); color: var(--ink-soft); }
+    .range:disabled { cursor: not-allowed; }
+    .range:disabled::-webkit-slider-thumb { box-shadow: none; }
+
+    .food-reaction-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px 6px;
+      margin: 6px 0 0;
+    }
+    .food-reaction-label, .food-extra-label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 550;
+    }
+    .reaction-tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      font-size: 11.5px;
+      font-weight: 650;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+    .food-extra-row {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+    .food-extra-row .food-extra-label { color: var(--ink-soft); font-weight: 650; }
+
+    /* ---------- Calendar page ---------- */
+
+    .calendar-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(300px, .9fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .calendar-card { padding: 14px 16px 16px; }
+    .calendar-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .calendar-month {
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+      color: var(--ink);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -.01em;
+      line-height: 1.3;
+      text-align: center;
+    }
+    .cal-toolbar-end { display: flex; align-items: center; gap: 6px; }
+    .cal-nav { width: 38px; padding: 0; min-height: 38px; }
+    .cal-nav svg { width: 16px; height: 16px; }
+    .calendar-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      margin: 2px 0 8px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .calendar-legend > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .cal-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 3px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 750;
+      font-style: normal;
+      line-height: 1;
+      letter-spacing: .01em;
+    }
+    .cal-mark.s { background: #DCE8F7; color: #1E3F78; }
+    .cal-mark.p { background: #FBE3E1; color: #9E2522; }
+    .cal-mark.f { background: #DDF1E8; color: #1F5A49; }
+    .cal-mark.est {
+      min-width: 24px;
+      border: 1px dashed #9E2522;
+      background: transparent;
+      color: #9E2522;
+      font-style: italic;
+    }
+    .cal-day .cal-mark::before { content: attr(data-label); }
+    .calendar-scroll { overflow-x: auto; }
+    .calendar-table {
+      width: 100%;
+      margin: 0;
+      border-collapse: separate;
+      border-spacing: 4px;
+      table-layout: fixed;
+    }
+    .calendar-table th {
+      padding: 2px 0 3px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: .04em;
+      line-height: 1.3;
+      text-align: center;
+      text-transform: uppercase;
+    }
+    .calendar-table td { padding: 0; vertical-align: top; }
+    .cal-day {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      width: 100%;
+      min-height: 58px;
+      padding: 5px 5px 4px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color .12s ease, background-color .12s ease, box-shadow .12s ease;
+    }
+    .cal-day:hover { border-color: var(--line-strong); background: #F5FAF9; }
+    .cal-day.is-selected { border-color: var(--pine); background: #F2F8FA; box-shadow: 0 0 0 2px rgba(30, 63, 120, .16); }
+    .cal-day.is-today { background: #F0F8F4; }
+    .cal-day.is-today.is-selected { background: #F2F8FA; }
+    .cal-day:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
+    .cal-daynum {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      align-self: flex-start;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-size: 12.5px;
+      font-weight: 650;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .cal-day.is-today .cal-daynum { background: var(--pine); color: #FCFEFD; }
+    .cal-markers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      min-height: 17px;
+      margin-top: auto;
+      padding-top: 3px;
+    }
+    .cal-blank { background: transparent; }
+    .day-panel { overflow: hidden; }
+    .day-panel-head { padding: 15px 20px; }
+    .day-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 0 20px 14px;
+    }
+    .day-actions .btn { min-height: 36px; padding: 0 11px; font-size: 12.5px; }
+    .day-details {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 0 20px 20px;
+    }
+    .day-subgroup { display: flex; flex-direction: column; gap: 6px; }
+    .day-section-title {
+      margin: 0;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      line-height: 1.4;
+      text-transform: uppercase;
+    }
+    .day-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 10px 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface-2);
+    }
+    .day-item-main { min-width: 0; flex: 1; }
+    .day-item-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 650;
+      line-height: 1.45;
+    }
+    .day-item-time { color: var(--muted); font-size: 12px; font-weight: 550; font-variant-numeric: tabular-nums; }
+    .day-item-line { margin: 4px 0 0; color: var(--ink-soft); font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }
+    .day-item-notes { margin: 4px 0 0; color: var(--ink-soft); font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .day-item-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; margin-top: 5px; }
+    .day-item-actions { display: flex; gap: 2px; flex: none; }
+    .day-item-actions .icon-btn { width: 30px; height: 30px; }
+    .day-empty { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .day-est-note {
+      margin: 0;
+      padding: 8px 10px;
+      border: 1px dashed #D9A5A1;
+      border-radius: 10px;
+      background: #FFF6F5;
+      color: var(--accent-dark);
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    /* ---------- Export page ---------- */
+
+    .export-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .section-checks { margin: 0; padding: 0; border: 0; min-width: 0; }
+    .section-checks legend { padding: 0; margin-bottom: 7px; }
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-top: 6px;
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface-2);
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.45;
+      cursor: pointer;
+      transition: border-color .12s ease, background-color .12s ease;
+    }
+    .check-row:hover { border-color: var(--line-strong); background: var(--surface); }
+    .check-row input {
+      width: 16px;
+      height: 16px;
+      margin: 2px 0 0;
+      accent-color: var(--pine);
+      flex: none;
+    }
+    .check-text { min-width: 0; }
+    .check-meta { margin-left: 4px; color: var(--muted); font-size: 12.5px; font-weight: 500; }
+    .export-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .panel-body .report-option { flex-wrap: wrap; min-height: 0; color: var(--ink); font-size: 13px; font-weight: 600; white-space: normal; }
+    .panel-body .report-option-label { color: var(--ink); }
+    .panel-body .report-select { font-size: 13px; height: 40px; }
+    .export-actions .btn { min-height: 42px; }
+
     /* ---------- Responsive ---------- */
 
     @media (max-width: 900px) {
@@ -1365,6 +1893,10 @@
       .map-title { font-size: 12.5px; letter-spacing: .005em; white-space: nowrap; }
       .seg-btn { min-width: 44px; padding: 0 8px; }
       .kbd-tip { display: none; }
+      .cycle-layout,
+      .calendar-layout,
+      .export-grid { grid-template-columns: minmax(0, 1fr); }
+      .panel-card .fields { padding: 20px 24px 22px; }
     }
 
     @media (max-width: 720px) {
@@ -1441,6 +1973,46 @@
       .severity .sev-word { display: none; }
       .site-footer { margin-top: 34px; padding: 18px 0 26px; }
       .toast { font-size: 12.5px; }
+
+      /* New sections on phones */
+      .section-nav-inner { padding: 7px 0; gap: 2px 4px; flex-wrap: wrap; justify-content: center; overflow-x: visible; }
+      .nav-link { min-height: 38px; padding: 0 6px; font-size: 12px; }
+      .panel-body .report-select { font-size: 16px; }
+      .page-head { margin: 20px 0 12px; }
+      .page-title { font-size: 20px; }
+      .page-sub { font-size: 13px; }
+      .panel-body { padding: 16px 18px 18px; gap: 14px; }
+      .panel-card .fields { padding: 18px 18px 20px; gap: 16px; }
+      .sub-log { margin-top: 30px; }
+      .section-heading { font-size: 18px; }
+      .field-grid.two,
+      .field-grid.three { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+      .when-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); }
+      .overview-body { padding: 16px 18px 18px; }
+      .cycle-entry {
+        grid-template-columns: minmax(0, 1fr) auto;
+        row-gap: 6px;
+        padding: 14px 12px 14px 15px;
+        border-radius: 16px;
+      }
+      .cycle-dates { grid-column: 1; grid-row: 1; }
+      .cycle-actions { grid-column: 2; grid-row: 1; }
+      .cycle-main { grid-column: 1 / -1; grid-row: 2; }
+      .calendar-card { padding: 12px 12px 14px; }
+      .calendar-month { font-size: 16px; }
+      .cal-nav { width: 36px; min-height: 36px; }
+      .calendar-table { border-spacing: 3px; }
+      .calendar-table th { font-size: 10px; }
+      .cal-day { min-height: 54px; padding: 4px 3px; border-radius: 9px; }
+      .cal-daynum { width: 21px; height: 21px; font-size: 12px; }
+      .calendar-legend { gap: 5px 10px; margin-bottom: 6px; font-size: 11.5px; }
+      .day-panel-head { padding: 14px 18px; }
+      .day-actions { padding: 0 18px 12px; }
+      .day-actions .btn { flex: 1 1 auto; justify-content: center; min-height: 40px; }
+      .day-details { padding: 0 18px 18px; }
+      .export-actions .btn { flex: 1 1 auto; }
+      .section-checks .check-row { min-height: 44px; align-items: center; }
+      .link-option { padding: 10px 11px; min-height: 44px; }
     }
 
     @media (max-width: 380px) {
@@ -1448,6 +2020,12 @@
       .save-note { font-size: 12px; }
       .brand-sub { padding-left: 8px; font-size: 12px; }
       .about-toggle { padding: 0 8px 0 10px; }
+      .nav-link { padding: 0 5px; font-size: 12px; }
+      .calendar-toolbar { gap: 4px; }
+      .calendar-month { font-size: 15px; }
+      .cal-toolbar-end { gap: 4px; }
+      .day-actions .btn { padding: 0 8px; font-size: 12px; }
+      .cal-day { min-height: 50px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1461,11 +2039,11 @@
   </style>
 </head>
 <body id="top">
-  <a class="skip-link" href="#new-symptom">Skip to new entry</a>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header class="site-header">
     <div class="shell header-inner">
-      <a class="brand" href="#top" aria-label="Soma symptom log — back to top">
+      <a class="brand" href="#symptoms" aria-label="Soma health log — go to Symptoms">
         <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
           <circle cx="16" cy="16" r="16" fill="#1E3F78"/>
           <circle cx="16" cy="11" r="3.2" fill="#F8FCFB"/>
@@ -1473,7 +2051,7 @@
           <circle cx="23.8" cy="8.2" r="2.2" fill="#8FD6BC"/>
         </svg>
         <span class="brand-name">Soma</span>
-        <span class="brand-sub">Symptom log</span>
+        <span class="brand-sub">Health log</span>
       </a>
       <button type="button" class="about-toggle" id="about-toggle" aria-expanded="false" aria-controls="about-panel">
         About
@@ -1482,11 +2060,21 @@
     </div>
   </header>
 
-  <main class="shell">
-    <h1 class="sr-only">Soma symptom log</h1>
+  <nav class="section-nav" aria-label="Sections">
+    <div class="shell section-nav-inner">
+      <a class="nav-link" href="#symptoms" data-route="symptoms">Symptoms</a>
+      <a class="nav-link" href="#cycle" data-route="cycle">Cycle</a>
+      <a class="nav-link" href="#food" data-route="food">Food</a>
+      <a class="nav-link" href="#calendar" data-route="calendar">Calendar</a>
+      <a class="nav-link" href="#export" data-route="export">Export</a>
+    </div>
+  </nav>
+
+  <main class="shell" id="main-content" tabindex="-1">
+    <h1 class="sr-only">Soma health log</h1>
 
     <noscript>
-      <p class="noscript">Soma needs JavaScript to save entries in this browser. Please enable it to use the log.</p>
+      <p class="noscript">Soma needs JavaScript to save and display entries in this browser. Please enable it to use the log.</p>
     </noscript>
 
     <div class="storage-alert" id="storage-alert" role="status" hidden>
@@ -1498,27 +2086,28 @@
       <div class="about-head">
         <h2 class="about-title" id="about-title">About this log</h2>
       </div>
-      <p class="about-intro">Use this log to record a symptom, where you feel it, how intense it is, and anything else worth remembering between appointments. A Word document (.docx) export is available when you want to share a summary with a doctor.</p>
+      <p class="about-intro">Use this log to record symptoms, period episodes, and food reactions, and to review them by date. Entries can be backdated, and a Word document (.docx) export is available for doctor visits.</p>
       <div class="about-grid">
         <div class="about-item">
           <h3>Saved in this browser</h3>
-          <p>Entries and your custom symptoms stay in this browser’s storage. Nothing is uploaded.</p>
+          <p>Symptoms, periods, food entries, and your custom lists stay in this browser’s storage. Nothing is uploaded.</p>
         </div>
         <div class="about-item">
           <h3>Backups and sharing</h3>
-          <p>Export JSON to keep a backup. Export DOCX for a Word document organized chronologically or by body location.</p>
+          <p>Export JSON for a full backup. Export DOCX to choose symptom, cycle, or food sections, ordered chronologically or by body location.</p>
         </div>
         <div class="about-item">
           <h3>Not medical advice</h3>
-          <p>This is a personal record, not a diagnosis or a substitute for professional care.</p>
+          <p>Cycle estimates are based only on the dates you log. This is a personal record, not a diagnosis or a substitute for professional care.</p>
         </div>
       </div>
     </section>
 
+    <section class="view" id="view-symptoms" data-view="symptoms" tabindex="-1" aria-label="Symptoms">
     <section class="composer" aria-labelledby="composer-title">
       <div class="composer-head">
         <h2 class="composer-title" id="composer-title">New entry</h2>
-        <div class="now-chip" title="New entries are stamped with the current local date and time.">
+        <div class="now-chip" title="Current time. Use When below the notes to backdate an entry.">
           <span class="live-dot" aria-hidden="true"></span>
           <span>Now&nbsp;·&nbsp;<time id="now-label">—</time></span>
         </div>
@@ -1793,6 +2382,19 @@
               <textarea class="control textarea" id="notes" name="notes" rows="3" maxlength="1000" placeholder="What else is worth remembering? Triggers, how long it lasted, what helped…" spellcheck="true"></textarea>
             </div>
 
+            <div class="field">
+              <div class="label-row">
+                <span class="field-label" id="symptom-when-label">When</span>
+                <button type="button" class="link-btn" id="symptom-now-btn">Set to now</button>
+              </div>
+              <div class="when-grid" role="group" aria-labelledby="symptom-when-label">
+                <input class="control" id="symptom-date" name="symptom-date" type="date" aria-label="Entry date" aria-describedby="symptom-when-hint symptom-when-error">
+                <input class="control" id="symptom-time" name="symptom-time" type="time" aria-label="Entry time" aria-describedby="symptom-when-hint symptom-when-error">
+              </div>
+              <p class="field-hint" id="symptom-when-hint">Defaults to now. Change the date or time to add an earlier entry.</p>
+              <p class="field-error" id="symptom-when-error" hidden></p>
+            </div>
+
             <div class="form-actions">
               <p class="save-note">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
@@ -1816,33 +2418,10 @@
           <span class="count" id="entry-count" aria-hidden="true">0</span>
           <span class="sr-only" id="entry-count-sr">0 entries</span>
         </div>
-        <div class="log-actions" role="group" aria-label="Log actions">
-          <div class="report-option">
-            <label class="report-option-label" for="report-group">Organize by</label>
-            <span class="report-select-wrap">
-              <select class="report-select" id="report-group">
-                <option value="chronological">Chronological</option>
-                <option value="location">By location</option>
-              </select>
-              <svg class="report-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-            </span>
-          </div>
-          <button class="btn btn-quiet" type="button" id="export-docx-btn" title="Download a Word document (.docx) to share with a doctor" disabled>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h5"/></svg>
-            Export DOCX
-          </button>
-          <button class="btn btn-quiet" type="button" id="export-btn" title="Download your entries as JSON" disabled>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-            Export JSON
-          </button>
-          <button class="btn btn-quiet" type="button" id="import-btn" title="Merge entries from a Soma JSON export">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-            Import JSON
-          </button>
-          <input type="file" id="import-input" accept="application/json,.json" hidden>
-          <button class="btn btn-quiet btn-danger" type="button" id="clear-btn" title="Remove every entry from this browser" disabled>
+        <div class="log-actions" role="group" aria-label="Symptom log actions">
+          <button class="btn btn-quiet btn-danger" type="button" id="clear-btn" title="Remove every symptom entry from this browser" disabled>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M7 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M10 11v6M14 11v6"/></svg>
-            Clear all
+            Clear symptoms
           </button>
         </div>
       </div>
@@ -1856,11 +2435,403 @@
         <p class="empty-copy">Saved entries will appear here, newest first.</p>
       </div>
     </section>
+    </section>
+
+    <!-- ================= Cycle ================= -->
+    <section class="view" id="view-cycle" data-view="cycle" tabindex="-1" aria-label="Cycle tracker" hidden>
+      <div class="page-head">
+        <h2 class="page-title">Cycle</h2>
+        <p class="page-sub">Log period episodes to see cycle lengths and an estimated next period. Estimates use only the dates you enter and are not medical advice.</p>
+      </div>
+
+      <div class="cycle-layout">
+        <section class="panel-card" aria-labelledby="cycle-form-title">
+          <div class="composer-head">
+            <h3 class="composer-title" id="cycle-form-title">Log a period</h3>
+            <span class="edit-flag" id="cycle-edit-flag" hidden>Editing episode</span>
+          </div>
+          <form id="cycle-form" novalidate autocomplete="off">
+            <div class="fields">
+              <div class="field-grid two">
+                <div class="field">
+                  <label class="field-label" for="cycle-start">Start date</label>
+                  <input class="control" id="cycle-start" name="cycle-start" type="date" aria-describedby="cycle-start-error">
+                  <p class="field-error" id="cycle-start-error" hidden></p>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="cycle-end">End date <span class="optional">Optional</span></label>
+                  <input class="control" id="cycle-end" name="cycle-end" type="date" aria-describedby="cycle-end-hint cycle-end-error">
+                  <p class="field-error" id="cycle-end-error" hidden></p>
+                </div>
+              </div>
+              <p class="field-hint" id="cycle-end-hint">Leave the end date blank if your period is ongoing.</p>
+
+              <div class="field-grid two">
+                <div class="field">
+                  <label class="field-label" for="cycle-flow">Flow</label>
+                  <div class="select-wrap">
+                    <select class="control select" id="cycle-flow" name="cycle-flow">
+                      <option value="spotting">Spotting</option>
+                      <option value="light">Light</option>
+                      <option value="medium" selected>Medium</option>
+                      <option value="heavy">Heavy</option>
+                    </select>
+                    <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="cycle-cramps">Cramps</label>
+                  <div class="select-wrap">
+                    <select class="control select" id="cycle-cramps" name="cycle-cramps">
+                      <option value="none" selected>None</option>
+                      <option value="mild">Mild</option>
+                      <option value="moderate">Moderate</option>
+                      <option value="severe">Severe</option>
+                    </select>
+                    <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="label-row">
+                  <label class="field-label" for="cycle-notes">Notes <span class="optional">Optional</span></label>
+                  <span class="char-count" id="cycle-notes-count" aria-hidden="true">0 / 1000</span>
+                </div>
+                <textarea class="control textarea" id="cycle-notes" name="cycle-notes" rows="3" maxlength="1000" placeholder="Anything else worth noting…"></textarea>
+              </div>
+
+              <p class="field-error" id="cycle-form-error" hidden></p>
+
+              <div class="form-actions">
+                <button class="btn btn-quiet" type="button" id="cycle-cancel-edit" hidden>Cancel edit</button>
+                <button class="btn btn-primary" type="submit" id="cycle-save-btn">Save period</button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel-card" aria-labelledby="cycle-overview-title">
+          <div class="composer-head">
+            <h3 class="composer-title" id="cycle-overview-title">Cycle overview</h3>
+          </div>
+          <div class="overview-body">
+            <div class="stat-grid" id="cycle-stats"></div>
+            <p class="field-hint" id="cycle-estimate-note"></p>
+          </div>
+        </section>
+      </div>
+
+      <section class="log sub-log" aria-labelledby="cycle-history-title">
+        <div class="log-head">
+          <div class="log-title-row">
+            <h3 class="section-heading" id="cycle-history-title">Period history</h3>
+            <span class="count" id="cycle-count" aria-hidden="true">0</span>
+            <span class="sr-only" id="cycle-count-sr">0 episodes</span>
+          </div>
+        </div>
+        <div class="entries" id="cycle-entries" hidden></div>
+        <div class="empty" id="cycle-empty">
+          <p class="empty-title">No periods logged yet</p>
+          <p class="empty-copy">Add a period with its start date to start seeing cycle lengths and estimates.</p>
+        </div>
+      </section>
+    </section>
+
+    <!-- ================= Food ================= -->
+    <section class="view" id="view-food" data-view="food" tabindex="-1" aria-label="Food tracker" hidden>
+      <div class="page-head">
+        <h2 class="page-title">Food</h2>
+        <p class="page-sub">Log meals and any reactions that followed. Optionally link a food entry to symptom entries from the same day or adjacent days.</p>
+      </div>
+
+      <section class="composer" aria-labelledby="food-form-title">
+        <div class="composer-head">
+          <h3 class="composer-title" id="food-form-title">Log food</h3>
+          <div class="now-chip" title="Current time. Use the date and time fields to backdate an entry.">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>Now&nbsp;·&nbsp;<time id="food-now-label">—</time></span>
+          </div>
+        </div>
+        <form id="food-form" novalidate autocomplete="off">
+          <div class="fields">
+            <div class="field" id="food-picker">
+              <div class="label-row">
+                <span class="field-label" id="food-label">Foods</span>
+                <span class="location-count" id="food-count" hidden></span>
+              </div>
+              <div class="symptom-custom" id="food-custom-group" hidden>
+                <span class="symptom-subhead" id="food-custom-label">Your foods</span>
+                <div class="symptom-cloud" id="food-chips" role="group" aria-labelledby="food-custom-label"></div>
+              </div>
+              <div class="symptom-add">
+                <label class="sr-only" for="new-food">Add a food</label>
+                <input class="control" id="new-food" type="text" maxlength="80" placeholder="Add a food…" autocomplete="off" autocapitalize="sentences" aria-describedby="food-hint food-error" data-error="food-error">
+                <button class="btn btn-add" type="button" id="add-food-btn">Add</button>
+              </div>
+              <p class="field-hint" id="food-hint">Add a food once, then tap it to include it in this entry. Tap a selected food again to remove it.</p>
+              <p class="field-error" id="food-error" hidden></p>
+              <p class="sr-only" id="food-status" role="status" aria-live="polite"></p>
+            </div>
+
+            <div class="field-grid three">
+              <div class="field">
+                <label class="field-label" for="food-meal">Meal <span class="optional">Optional</span></label>
+                <div class="select-wrap">
+                  <select class="control select is-empty" id="food-meal" name="food-meal">
+                    <option value="">Meal (optional)</option>
+                    <option value="breakfast">Breakfast</option>
+                    <option value="lunch">Lunch</option>
+                    <option value="dinner">Dinner</option>
+                    <option value="snack">Snack</option>
+                    <option value="drink">Drink</option>
+                    <option value="other">Other</option>
+                  </select>
+                  <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </div>
+              </div>
+              <div class="field">
+                <label class="field-label" for="food-date">Date</label>
+                <input class="control" id="food-date" name="food-date" type="date" aria-describedby="food-when-error">
+              </div>
+              <div class="field">
+                <div class="label-row">
+                  <label class="field-label" for="food-time">Time</label>
+                  <button type="button" class="link-btn" id="food-now-btn">Now</button>
+                </div>
+                <input class="control" id="food-time" name="food-time" type="time" aria-describedby="food-when-error">
+              </div>
+            </div>
+            <p class="field-error" id="food-when-error" hidden></p>
+
+            <div class="field" id="reaction-picker">
+              <span class="field-label" id="reaction-label">Reactions <span class="optional">Optional</span></span>
+              <p class="field-hint" id="reaction-hint">Choose symptoms that appeared after eating. Adding a new reaction also saves it to your symptom list.</p>
+              <div class="symptom-cloud" id="reaction-preset-chips" role="group" aria-labelledby="reaction-label"></div>
+              <div class="symptom-custom" id="reaction-custom-group" hidden>
+                <span class="symptom-subhead" id="reaction-custom-label">Your symptoms</span>
+                <div class="symptom-cloud" id="reaction-custom-chips" role="group" aria-labelledby="reaction-custom-label"></div>
+              </div>
+              <div class="symptom-add">
+                <label class="sr-only" for="new-reaction">Add a reaction symptom</label>
+                <input class="control" id="new-reaction" type="text" maxlength="80" placeholder="Add a reaction…" autocomplete="off" aria-describedby="reaction-error">
+                <button class="btn btn-add" type="button" id="add-reaction-btn">Add</button>
+              </div>
+              <p class="field-error" id="reaction-error" hidden></p>
+              <p class="sr-only" id="reaction-status" role="status" aria-live="polite"></p>
+            </div>
+
+            <div class="field-grid two">
+              <div class="field" id="food-reaction-intensity-field">
+                <div class="label-row">
+                  <label class="field-label" for="food-intensity">Reaction intensity</label>
+                  <output class="intensity-readout" id="food-intensity-readout" for="food-intensity">
+                    <strong id="food-intensity-number">5</strong><span class="out-of">/10</span><span class="readout-word" id="food-intensity-word">Moderate</span>
+                  </output>
+                </div>
+                <input class="range" id="food-intensity" type="range" min="1" max="10" step="1" value="5" aria-valuetext="5 out of 10, Moderate" disabled>
+                <div class="range-scale" aria-hidden="true"><span>1 · Mild</span><span>Moderate</span><span>Severe · 10</span></div>
+                <p class="field-hint" id="food-intensity-hint">Saved only when at least one reaction is selected.</p>
+              </div>
+              <div class="field">
+                <label class="field-label" for="food-onset">Onset <span class="optional">Optional</span></label>
+                <div class="select-wrap">
+                  <select class="control select is-empty" id="food-onset" name="food-onset">
+                    <option value="">Onset (optional)</option>
+                    <option value="under30">Under 30 minutes</option>
+                    <option value="30-60">30–60 minutes</option>
+                    <option value="1-3h">1–3 hours</option>
+                    <option value="3-6h">3–6 hours</option>
+                    <option value="6-24h">6–24 hours</option>
+                    <option value="over24h">Over 24 hours</option>
+                    <option value="unsure">Not sure</option>
+                  </select>
+                  <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </div>
+              </div>
+            </div>
+
+            <div class="field" id="food-link-group">
+              <span class="field-label" id="food-link-label">Linked symptom entries <span class="optional">Optional</span></span>
+              <p class="field-hint" id="food-link-hint">Symptom entries from the same day or adjacent days.</p>
+              <div class="link-list" id="food-link-list" role="group" aria-labelledby="food-link-label"></div>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <label class="field-label" for="food-notes">Notes <span class="optional">Optional</span></label>
+                <span class="char-count" id="food-notes-count" aria-hidden="true">0 / 1000</span>
+              </div>
+              <textarea class="control textarea" id="food-notes" maxlength="1000" rows="3" placeholder="Portion size, ingredients, or anything else worth noting…"></textarea>
+            </div>
+
+            <div class="form-actions">
+              <p class="save-note">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                <span>Stored on this device</span>
+              </p>
+              <button class="btn btn-primary" type="submit" id="food-save-btn">
+                Save food entry
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section class="log sub-log" aria-labelledby="food-history-title">
+        <div class="log-head">
+          <div class="log-title-row">
+            <h3 class="section-heading" id="food-history-title">Food history</h3>
+            <span class="count" id="food-entry-count" aria-hidden="true">0</span>
+            <span class="sr-only" id="food-entry-count-sr">0 entries</span>
+          </div>
+        </div>
+        <p class="log-summary" id="food-summary" hidden></p>
+        <div class="entries" id="food-entries" hidden></div>
+        <div class="empty" id="food-empty">
+          <p class="empty-title">No food entries yet</p>
+          <p class="empty-copy">Log a food or meal, then add any reactions that followed.</p>
+        </div>
+      </section>
+    </section>
+
+    <!-- ================= Calendar ================= -->
+    <section class="view" id="view-calendar" data-view="calendar" tabindex="-1" aria-label="Calendar" hidden>
+      <div class="page-head">
+        <h2 class="page-title">Calendar</h2>
+        <p class="page-sub">Review symptoms, period days, and food entries by date. Select a day to see details or add a backdated entry.</p>
+      </div>
+
+      <div class="calendar-layout">
+        <section class="panel-card calendar-card" aria-labelledby="calendar-month-label">
+          <div class="calendar-toolbar">
+            <button type="button" class="btn btn-quiet cal-nav" id="cal-prev" aria-label="Previous month" title="Previous month">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+            </button>
+            <h3 class="calendar-month" id="calendar-month-label" aria-live="polite">—</h3>
+            <div class="cal-toolbar-end">
+              <button type="button" class="btn btn-quiet" id="cal-today">Today</button>
+              <button type="button" class="btn btn-quiet cal-nav" id="cal-next" aria-label="Next month" title="Next month">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="calendar-legend" aria-hidden="true">
+            <span><span class="cal-mark s">S</span> Symptoms</span>
+            <span><span class="cal-mark p">P</span> Period</span>
+            <span><span class="cal-mark f">F</span> Food</span>
+            <span><span class="cal-mark est">est.</span> Estimated period start</span>
+          </div>
+          <div class="calendar-scroll">
+            <table class="calendar-table" id="calendar-table" aria-labelledby="calendar-month-label">
+              <thead id="calendar-head"></thead>
+              <tbody id="calendar-body"></tbody>
+            </table>
+          </div>
+          <p class="field-hint">Use the arrow keys to move between days and Page Up / Page Down to change months.</p>
+        </section>
+
+        <section class="panel-card day-panel" aria-labelledby="calendar-day-title">
+          <div class="composer-head day-panel-head">
+            <h3 class="composer-title" id="calendar-day-title" tabindex="-1">Selected day</h3>
+          </div>
+          <div class="day-actions" role="group" aria-label="Add an entry for the selected day">
+            <button type="button" class="btn btn-quiet" id="cal-add-symptom">+ Symptom</button>
+            <button type="button" class="btn btn-quiet" id="cal-add-period">+ Period</button>
+            <button type="button" class="btn btn-quiet" id="cal-add-food">+ Food</button>
+          </div>
+          <div class="day-details" id="calendar-day-details"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ================= Export ================= -->
+    <section class="view" id="view-export" data-view="export" tabindex="-1" aria-label="Export and backup" hidden>
+      <div class="page-head">
+        <h2 class="page-title">Export &amp; backup</h2>
+        <p class="page-sub">Share selected sections with a doctor, keep a complete JSON backup, or merge one you saved earlier.</p>
+      </div>
+
+      <div class="export-grid">
+        <section class="panel-card" aria-labelledby="docx-export-title">
+          <div class="composer-head">
+            <h3 class="composer-title" id="docx-export-title">Doctor report (DOCX)</h3>
+          </div>
+          <div class="panel-body">
+            <fieldset class="field section-checks">
+              <legend class="field-label">Sections to include</legend>
+              <label class="check-row">
+                <input type="checkbox" id="docx-include-symptoms" checked>
+                <span class="check-text">Symptoms <span class="check-meta" id="docx-count-symptoms"></span></span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="docx-include-cycle">
+                <span class="check-text">Cycle <span class="check-meta" id="docx-count-cycle"></span></span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="docx-include-food">
+                <span class="check-text">Food <span class="check-meta" id="docx-count-food"></span></span>
+              </label>
+            </fieldset>
+
+            <div class="field">
+              <div class="report-option">
+                <label class="report-option-label" for="report-group">Organize symptoms by</label>
+                <span class="report-select-wrap">
+                  <select class="report-select" id="report-group">
+                    <option value="chronological">Chronological</option>
+                    <option value="location">By location</option>
+                  </select>
+                  <svg class="report-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </span>
+              </div>
+              <p class="field-hint">Cycle and food sections are always listed oldest first. Only selected sections that contain data are included.</p>
+            </div>
+
+            <p class="field-error" id="docx-export-error" hidden></p>
+
+            <div class="form-actions">
+              <p class="save-note">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                <span>Generated in this browser</span>
+              </p>
+              <button class="btn btn-primary" type="button" id="export-docx-btn" title="Download a Word document (.docx) to share with a doctor" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h5"/></svg>
+                Export DOCX
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-card" aria-labelledby="json-export-title">
+          <div class="composer-head">
+            <h3 class="composer-title" id="json-export-title">Backup (JSON)</h3>
+          </div>
+          <div class="panel-body">
+            <p class="panel-copy">Export every section, custom symptom, and saved food in one JSON file. Imports merge with what is already stored here.</p>
+            <div class="export-actions" role="group" aria-label="Backup actions">
+              <button class="btn btn-primary" type="button" id="export-btn" title="Download a complete backup as JSON" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+                Export JSON
+              </button>
+              <button class="btn btn-quiet" type="button" id="import-btn" title="Merge data from a Soma JSON export">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+                Import JSON
+              </button>
+              <input type="file" id="import-input" accept="application/json,.json" hidden>
+            </div>
+            <p class="field-hint">Accepts current backups, older symptom-only exports, and raw symptom-entry arrays (up to 2 MB). Existing items with the same ID are skipped.</p>
+          </div>
+        </section>
+      </div>
+    </section>
   </main>
+
 
   <footer class="site-footer">
     <div class="shell">
-      <p class="footer-copy">Entries are stored in this browser only. Clearing site data removes them; export a JSON backup to keep a copy.</p>
+      <p class="footer-copy">Entries are stored in this browser only. Clearing site data removes everything; export a JSON backup from Export to keep a copy.</p>
     </div>
   </footer>
 
@@ -1877,11 +2848,11 @@
       <span class="dialog-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M7 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M10 11v6M14 11v6"/></svg>
       </span>
-      <h2 class="dialog-title" id="clear-title">Clear all entries?</h2>
-      <p class="dialog-copy" id="clear-copy">This removes all <strong id="clear-count">0</strong> entries from this browser. It can’t be undone. To keep a copy, cancel and use Export JSON first.</p>
+      <h2 class="dialog-title" id="clear-title">Clear all symptom entries?</h2>
+      <p class="dialog-copy" id="clear-copy">This removes all <strong id="clear-count">0</strong> symptom entries from this browser. It can’t be undone. Other sections and your custom lists are not changed. To keep a copy, cancel and use Export → Backup (JSON) first.</p>
       <div class="dialog-actions">
         <button class="btn btn-quiet" type="submit" value="cancel" autofocus>Cancel</button>
-        <button class="btn btn-danger-solid" type="button" id="confirm-clear">Clear all</button>
+        <button class="btn btn-danger-solid" type="button" id="confirm-clear">Clear symptoms</button>
       </div>
     </form>
   </dialog>
@@ -1892,11 +2863,38 @@
 
     const STORAGE_KEY = 'soma.entries.v1';
     const SYMPTOM_KEY = 'soma.symptoms.v1';
+    const PERIOD_KEY = 'soma.periods.v1';
+    const FOOD_KEY = 'soma.food.v1';
+    const FOOD_LIBRARY_KEY = 'soma.foods.v1';
     const ABOUT_KEY = 'soma.about.seen.v1';
     const MAX_SYMPTOM = 80;
     const MAX_NOTES = 1000;
     const MAX_CUSTOM_SYMPTOMS = 60;
+    const MAX_CUSTOM_FOODS = 100;
+    const MAX_FOODS_PER_ENTRY = 30;
+    const MAX_REACTIONS_PER_ENTRY = 30;
     const DEFAULT_INTENSITY = 5;
+
+    const ROUTES = ['symptoms', 'cycle', 'food', 'calendar', 'export'];
+    const ROUTE_TITLES = {
+      symptoms: 'Soma · Symptom Log',
+      cycle: 'Soma · Cycle',
+      food: 'Soma · Food',
+      calendar: 'Soma · Calendar',
+      export: 'Soma · Export & Backup'
+    };
+
+    const FLOW_OPTIONS = [['spotting', 'Spotting'], ['light', 'Light'], ['medium', 'Medium'], ['heavy', 'Heavy']];
+    const CRAMP_OPTIONS = [['none', 'None'], ['mild', 'Mild'], ['moderate', 'Moderate'], ['severe', 'Severe']];
+    const MEAL_OPTIONS = [['breakfast', 'Breakfast'], ['lunch', 'Lunch'], ['dinner', 'Dinner'], ['snack', 'Snack'], ['drink', 'Drink'], ['other', 'Other']];
+    const ONSET_OPTIONS = [
+      ['under30', 'Under 30 minutes'], ['30-60', '30–60 minutes'], ['1-3h', '1–3 hours'],
+      ['3-6h', '3–6 hours'], ['6-24h', '6–24 hours'], ['over24h', 'Over 24 hours'], ['unsure', 'Not sure']
+    ];
+    const FLOW_LABELS = Object.fromEntries(FLOW_OPTIONS);
+    const CRAMP_LABELS = Object.fromEntries(CRAMP_OPTIONS);
+    const MEAL_LABELS = Object.fromEntries(MEAL_OPTIONS);
+    const ONSET_LABELS = Object.fromEntries(ONSET_OPTIONS);
 
     const PRESET_SYMPTOMS = [
       'Aching', 'Soreness', 'Twinging', 'Throbbing', 'Sharp pain', 'Burning',
@@ -1945,6 +2943,8 @@
       download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v11M8 12l4 4 4-4M5 19h14"/></svg>',
       upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5M8 9l4-4 4 4M5 19h14"/></svg>'
     };
+    const PENCIL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16v4Z"/><path d="M13.5 6.5l4 4"/></svg>';
+    const TRASH_ICON = ICONS.trash;
 
     const $ = id => document.getElementById(id);
     const els = {
@@ -1965,6 +2965,10 @@
       intensityWord: $('intensity-word'),
       notes: $('notes'),
       notesCount: $('notes-count'),
+      symptomDate: $('symptom-date'),
+      symptomTime: $('symptom-time'),
+      symptomNowBtn: $('symptom-now-btn'),
+      symptomWhenError: $('symptom-when-error'),
       nowLabel: $('now-label'),
       kbdMod: $('kbd-mod'),
       bodyMap: $('body-map'),
@@ -1979,6 +2983,84 @@
       entryCount: $('entry-count'),
       entryCountSr: $('entry-count-sr'),
       logSummary: $('log-summary'),
+      // Cycle
+      cycleForm: $('cycle-form'),
+      cycleFormTitle: $('cycle-form-title'),
+      cycleEditFlag: $('cycle-edit-flag'),
+      cycleStart: $('cycle-start'),
+      cycleEnd: $('cycle-end'),
+      cycleFlow: $('cycle-flow'),
+      cycleCramps: $('cycle-cramps'),
+      cycleNotes: $('cycle-notes'),
+      cycleNotesCount: $('cycle-notes-count'),
+      cycleFormError: $('cycle-form-error'),
+      cycleCancelEdit: $('cycle-cancel-edit'),
+      cycleSaveBtn: $('cycle-save-btn'),
+      cycleStats: $('cycle-stats'),
+      cycleEstimateNote: $('cycle-estimate-note'),
+      cycleEntries: $('cycle-entries'),
+      cycleEmpty: $('cycle-empty'),
+      cycleCount: $('cycle-count'),
+      cycleCountSr: $('cycle-count-sr'),
+      // Food
+      foodForm: $('food-form'),
+      foodPicker: $('food-picker'),
+      foodChips: $('food-chips'),
+      foodCustomGroup: $('food-custom-group'),
+      foodCount: $('food-count'),
+      newFood: $('new-food'),
+      addFoodBtn: $('add-food-btn'),
+      foodError: $('food-error'),
+      foodStatus: $('food-status'),
+      foodMeal: $('food-meal'),
+      foodDate: $('food-date'),
+      foodTime: $('food-time'),
+      foodNowBtn: $('food-now-btn'),
+      foodWhenError: $('food-when-error'),
+      foodNowLabel: $('food-now-label'),
+      reactionPicker: $('reaction-picker'),
+      reactionPresetChips: $('reaction-preset-chips'),
+      reactionCustomGroup: $('reaction-custom-group'),
+      reactionCustomChips: $('reaction-custom-chips'),
+      newReaction: $('new-reaction'),
+      addReactionBtn: $('add-reaction-btn'),
+      reactionError: $('reaction-error'),
+      reactionStatus: $('reaction-status'),
+      foodIntensity: $('food-intensity'),
+      foodIntensityReadout: $('food-intensity-readout'),
+      foodIntensityNumber: $('food-intensity-number'),
+      foodIntensityWord: $('food-intensity-word'),
+      foodIntensityField: $('food-reaction-intensity-field'),
+      foodOnset: $('food-onset'),
+      foodLinkList: $('food-link-list'),
+      foodNotes: $('food-notes'),
+      foodNotesCount: $('food-notes-count'),
+      foodSaveBtn: $('food-save-btn'),
+      foodEntries: $('food-entries'),
+      foodEmpty: $('food-empty'),
+      foodEntryCount: $('food-entry-count'),
+      foodEntryCountSr: $('food-entry-count-sr'),
+      foodSummary: $('food-summary'),
+      // Calendar
+      calPrev: $('cal-prev'),
+      calNext: $('cal-next'),
+      calToday: $('cal-today'),
+      calendarMonthLabel: $('calendar-month-label'),
+      calendarHead: $('calendar-head'),
+      calendarBody: $('calendar-body'),
+      calendarDayTitle: $('calendar-day-title'),
+      calendarDayDetails: $('calendar-day-details'),
+      calAddSymptom: $('cal-add-symptom'),
+      calAddPeriod: $('cal-add-period'),
+      calAddFood: $('cal-add-food'),
+      // Export
+      docxIncludeSymptoms: $('docx-include-symptoms'),
+      docxIncludeCycle: $('docx-include-cycle'),
+      docxIncludeFood: $('docx-include-food'),
+      docxCountSymptoms: $('docx-count-symptoms'),
+      docxCountCycle: $('docx-count-cycle'),
+      docxCountFood: $('docx-count-food'),
+      docxExportError: $('docx-export-error'),
       exportDocxBtn: $('export-docx-btn'),
       reportGroup: $('report-group'),
       exportBtn: $('export-btn'),
@@ -2004,6 +3086,25 @@
     let lastDeleted = null;
     let storageOK = true;
 
+    let periodEpisodes = [];
+    let editingPeriodId = null;
+    let freshCycleId = null;
+
+    let foodEntries = [];
+    let customFoods = [];
+    let selectedFoods = [];
+    let selectedReactions = [];
+    let selectedLinkedSymptomIds = [];
+    let freshFoodId = null;
+
+    let symptomWhenTouched = false;
+    let foodWhenTouched = false;
+
+    let calendarYear = null;
+    let calendarMonth = null;
+    let calendarSelectedKey = '';
+    let activeRoute = null;
+
     let toastTimer = 0;
     let toastDeadline = 0;
     let toastRemaining = 0;
@@ -2021,12 +3122,66 @@
       weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit'
     });
     const fmtDateLong = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const fmtMonthYear = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' });
 
     const pad2 = n => String(n).padStart(2, '0');
     const plural = (n, one, many) => n === 1 ? one : many;
 
     function dayKey(date) {
       return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+    }
+
+    function parseDateKey(key) {
+      if (typeof key !== 'string') return null;
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
+      if (!match) return null;
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+      const date = new Date(year, month - 1, day);
+      if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+      return date;
+    }
+
+    function todayKey() {
+      return dayKey(new Date());
+    }
+
+    function addDaysKey(key, delta) {
+      const date = parseDateKey(key);
+      if (!date) return key;
+      date.setDate(date.getDate() + delta);
+      return dayKey(date);
+    }
+
+    function daysBetweenKeys(startKey, endKey) {
+      const a = parseDateKey(startKey);
+      const b = parseDateKey(endKey);
+      if (!a || !b) return 0;
+      const utcA = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+      const utcB = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+      return Math.round((utcB - utcA) / 86400000);
+    }
+
+    function timeInputValue(date) {
+      return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+    }
+
+    function localDateFromKey(key) {
+      return parseDateKey(key);
+    }
+
+    function normalizeDateKey(value) {
+      if (typeof value !== 'string') return null;
+      return parseDateKey(value.trim()) ? value.trim() : null;
+    }
+
+    function normalizeIso(value, fallback) {
+      if (typeof value === 'string') {
+        const parsed = new Date(value);
+        if (!Number.isNaN(parsed.getTime())) return parsed.toISOString();
+      }
+      return fallback;
     }
 
     function localMidnight(date) {
@@ -2202,6 +3357,231 @@
       return true;
     }
 
+    /* ---------- Cycle and food storage ---------- */
+
+    function sortPeriodsNewestFirst(a, b) {
+      if (a.startDate !== b.startDate) return a.startDate < b.startDate ? 1 : -1;
+      return a.createdAt < b.createdAt ? 1 : -1;
+    }
+
+    function normalizePeriod(raw) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+      const startDate = normalizeDateKey(raw.startDate);
+      if (!startDate) return null;
+
+      let endDate = null;
+      if (raw.endDate !== null && raw.endDate !== undefined && raw.endDate !== '') {
+        endDate = normalizeDateKey(raw.endDate);
+        if (!endDate || endDate < startDate) return null;
+      }
+
+      const flow = typeof raw.flow === 'string' && FLOW_LABELS[raw.flow] ? raw.flow : null;
+      if (!flow) return null;
+      const cramps = typeof raw.cramps === 'string' && CRAMP_LABELS[raw.cramps] ? raw.cramps : 'none';
+      const notes = typeof raw.notes === 'string' ? raw.notes.slice(0, MAX_NOTES) : '';
+      const nowIso = new Date().toISOString();
+      const createdAt = normalizeIso(raw.createdAt, nowIso);
+      const updatedAt = normalizeIso(raw.updatedAt, createdAt);
+      const id = typeof raw.id === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(raw.id) ? raw.id : uid();
+
+      return { id, startDate, endDate, flow, cramps, notes, createdAt, updatedAt };
+    }
+
+    function readPeriods() {
+      if (!storageOK) return [];
+      try {
+        const raw = window.localStorage.getItem(PERIOD_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        const list = Array.isArray(parsed) ? parsed : parsed && Array.isArray(parsed.episodes) ? parsed.episodes : [];
+        const out = [];
+        const seen = new Set();
+        for (const item of list) {
+          const norm = normalizePeriod(item);
+          if (!norm) continue;
+          if (seen.has(norm.id)) norm.id = uid();
+          seen.add(norm.id);
+          out.push(norm);
+        }
+        return out.sort(sortPeriodsNewestFirst);
+      } catch (err) {
+        console.warn('Soma: could not read saved period episodes.', err);
+        return [];
+      }
+    }
+
+    function commitPeriods(nextEpisodes) {
+      const sorted = nextEpisodes.slice().sort(sortPeriodsNewestFirst);
+      if (storageOK) {
+        try {
+          window.localStorage.setItem(PERIOD_KEY, JSON.stringify({ version: 1, episodes: sorted }));
+        } catch (err) {
+          showToast('Could not save — browser storage is full or blocked.', { icon: 'alert', duration: 6000 });
+          return false;
+        }
+      }
+      periodEpisodes = sorted;
+      return true;
+    }
+
+    function cleanFoodName(raw) {
+      const collapsed = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim().slice(0, MAX_SYMPTOM);
+      if (!collapsed) return '';
+      return collapsed.charAt(0).toUpperCase() + collapsed.slice(1);
+    }
+
+    function sanitizeFoodList(list) {
+      const out = [];
+      if (!Array.isArray(list)) return out;
+      const seen = new Set();
+      for (const item of list) {
+        if (typeof item !== 'string') continue;
+        const name = cleanFoodName(item);
+        const key = name.toLowerCase();
+        if (!name || seen.has(key)) continue;
+        seen.add(key);
+        out.push(name);
+        if (out.length >= MAX_CUSTOM_FOODS) break;
+      }
+      return out;
+    }
+
+    function readFoodLibrary() {
+      if (!storageOK) return [];
+      try {
+        const raw = window.localStorage.getItem(FOOD_LIBRARY_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return sanitizeFoodList(Array.isArray(parsed) ? parsed : parsed && parsed.custom);
+      } catch (err) {
+        console.warn('Soma: could not read the saved food list.', err);
+        return [];
+      }
+    }
+
+    function writeFoodLibrary(next, options = {}) {
+      if (!storageOK) return true;
+      try {
+        window.localStorage.setItem(FOOD_LIBRARY_KEY, JSON.stringify({ version: 1, custom: next }));
+        return true;
+      } catch (err) {
+        if (!options.silent) {
+          showToast('Could not save your food list — browser storage is full or blocked.', { icon: 'alert', duration: 6000 });
+        }
+        return false;
+      }
+    }
+
+    function normalizeFoodEntry(raw) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+
+      const rawFoods = Array.isArray(raw.foods) ? raw.foods : typeof raw.foods === 'string' ? [raw.foods] : [];
+      const foods = [];
+      const seenFoods = new Set();
+      for (const item of rawFoods) {
+        if (typeof item !== 'string') continue;
+        const name = cleanFoodName(item);
+        const key = name.toLowerCase();
+        if (!name || seenFoods.has(key)) continue;
+        seenFoods.add(key);
+        foods.push(name);
+        if (foods.length >= MAX_FOODS_PER_ENTRY) break;
+      }
+      if (!foods.length) return null;
+
+      const timestamp = normalizeTimestamp(raw.timestamp);
+      if (!timestamp) return null;
+
+      const meal = typeof raw.meal === 'string' && MEAL_LABELS[raw.meal] ? raw.meal : null;
+
+      const rawReactions = Array.isArray(raw.reactions) ? raw.reactions : [];
+      const reactions = [];
+      const seenReactions = new Set();
+      for (const item of rawReactions) {
+        if (typeof item !== 'string') continue;
+        const name = cleanSymptomName(item);
+        const key = name.toLowerCase();
+        if (!name || seenReactions.has(key)) continue;
+        seenReactions.add(key);
+        reactions.push(name);
+        if (reactions.length >= MAX_REACTIONS_PER_ENTRY) break;
+      }
+
+      let reactionIntensity = null;
+      if (reactions.length && raw.reactionIntensity !== null && raw.reactionIntensity !== undefined && raw.reactionIntensity !== '') {
+        const n = Number(raw.reactionIntensity);
+        if (Number.isFinite(n)) {
+          const v = Math.round(n);
+          if (v >= 1 && v <= 10) reactionIntensity = v;
+        }
+      }
+
+      const onset = typeof raw.onset === 'string' && ONSET_LABELS[raw.onset] ? raw.onset : null;
+
+      const linkedSymptomIds = [];
+      const seenLinks = new Set();
+      if (Array.isArray(raw.linkedSymptomIds)) {
+        for (const item of raw.linkedSymptomIds) {
+          if (typeof item === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(item) && !seenLinks.has(item)) {
+            seenLinks.add(item);
+            linkedSymptomIds.push(item);
+          }
+        }
+      }
+
+      const notes = typeof raw.notes === 'string' ? raw.notes.slice(0, MAX_NOTES) : '';
+      const createdAt = normalizeIso(raw.createdAt, timestamp.iso);
+      const id = typeof raw.id === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(raw.id) ? raw.id : uid();
+
+      return {
+        id, foods, meal, timestamp, reactions, reactionIntensity, onset,
+        linkedSymptomIds, notes, createdAt
+      };
+    }
+
+    function sortFoodNewestFirst(a, b) {
+      const diff = Date.parse(b.timestamp.iso) - Date.parse(a.timestamp.iso);
+      if (diff !== 0) return diff;
+      return a.createdAt < b.createdAt ? 1 : -1;
+    }
+
+    function readFoodEntries() {
+      if (!storageOK) return [];
+      try {
+        const raw = window.localStorage.getItem(FOOD_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        const list = Array.isArray(parsed) ? parsed : parsed && Array.isArray(parsed.entries) ? parsed.entries : parsed && Array.isArray(parsed.foodEntries) ? parsed.foodEntries : [];
+        const out = [];
+        const seen = new Set();
+        for (const item of list) {
+          const norm = normalizeFoodEntry(item);
+          if (!norm) continue;
+          if (seen.has(norm.id)) norm.id = uid();
+          seen.add(norm.id);
+          out.push(norm);
+        }
+        return out.sort(sortFoodNewestFirst);
+      } catch (err) {
+        console.warn('Soma: could not read saved food entries.', err);
+        return [];
+      }
+    }
+
+    function commitFoodEntries(nextEntries) {
+      const sorted = nextEntries.slice().sort(sortFoodNewestFirst);
+      if (storageOK) {
+        try {
+          window.localStorage.setItem(FOOD_KEY, JSON.stringify({ version: 1, entries: sorted }));
+        } catch (err) {
+          showToast('Could not save — browser storage is full or blocked.', { icon: 'alert', duration: 6000 });
+          return false;
+        }
+      }
+      foodEntries = sorted;
+      return true;
+    }
+
     /* ---------- Symptom picker ---------- */
 
     function cleanSymptomName(raw) {
@@ -2359,6 +3739,7 @@
 
       customSymptoms = next;
       renderSymptomChips();
+      refreshReactionPicker();
       selectSymptom(name, { added: true });
       els.newSymptom.focus({ preventScroll: true });
       return name;
@@ -2392,6 +3773,7 @@
       selectedSymptom = typed;
       els.newSymptom.value = '';
       renderSymptomChips();
+      refreshReactionPicker();
       return typed;
     }
 
@@ -2406,6 +3788,7 @@
       customSymptoms = next;
       if (wasSelected) selectedSymptom = '';
       renderSymptomChips();
+      refreshReactionPicker();
       if (wasSelected) setFieldError(els.newSymptom, '');
       els.symptomStatus.textContent = `${name} removed from your symptoms.`;
 
@@ -2434,6 +3817,7 @@
 
       customSymptoms = next;
       renderSymptomChips();
+      refreshReactionPicker();
       els.symptomStatus.textContent = `${name} restored to your symptoms.`;
 
       const buttons = Array.from(els.customChips.querySelectorAll('.chip-remove'));
@@ -2700,6 +4084,70 @@
       els.notesCount.classList.toggle('is-near', len >= 900);
     }
 
+    function clearWhenError(dateEl, timeEl, errorEl) {
+      dateEl.removeAttribute('aria-invalid');
+      timeEl.removeAttribute('aria-invalid');
+      errorEl.textContent = '';
+      errorEl.hidden = true;
+    }
+
+    function showWhenError(dateEl, timeEl, errorEl, message) {
+      dateEl.setAttribute('aria-invalid', 'true');
+      timeEl.setAttribute('aria-invalid', 'true');
+      errorEl.textContent = message;
+      errorEl.hidden = false;
+    }
+
+    function writeDateTimeInputs(dateEl, timeEl, date) {
+      dateEl.value = dayKey(date);
+      timeEl.value = timeInputValue(date);
+      dateEl.max = dayKey(new Date());
+    }
+
+    function setSymptomWhenNow() {
+      symptomWhenTouched = false;
+      writeDateTimeInputs(els.symptomDate, els.symptomTime, new Date());
+      clearWhenError(els.symptomDate, els.symptomTime, els.symptomWhenError);
+    }
+
+    function prefillSymptomDate(key) {
+      const date = parseDateKey(key);
+      if (!date) return;
+      const today = todayKey();
+      els.symptomDate.max = today;
+      els.symptomDate.value = key;
+      els.symptomTime.value = key === today ? timeInputValue(new Date()) : '09:00';
+      symptomWhenTouched = true;
+      clearWhenError(els.symptomDate, els.symptomTime, els.symptomWhenError);
+    }
+
+    function resolveDateTimeInputs(dateEl, timeEl, errorEl, touched) {
+      clearWhenError(dateEl, timeEl, errorEl);
+      if (!touched) return new Date();
+
+      const key = normalizeDateKey(dateEl.value);
+      if (!key) {
+        showWhenError(dateEl, timeEl, errorEl, 'Choose a date.');
+        dateEl.focus({ preventScroll: false });
+        return null;
+      }
+      const match = /^(\d{2}):(\d{2})/.exec(timeEl.value || '');
+      if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) {
+        showWhenError(dateEl, timeEl, errorEl, 'Choose a time.');
+        timeEl.focus({ preventScroll: false });
+        return null;
+      }
+
+      const date = parseDateKey(key);
+      date.setHours(Number(match[1]), Number(match[2]), 0, 0);
+      if (date.getTime() > Date.now()) {
+        showWhenError(dateEl, timeEl, errorEl, 'Date and time can’t be in the future.');
+        dateEl.focus({ preventScroll: false });
+        return null;
+      }
+      return date;
+    }
+
     function resetForm(options = {}) {
       els.form.reset();
       clearAllErrors();
@@ -2710,6 +4158,7 @@
       syncLocationsUI();
       syncIntensity();
       updateNotesCount();
+      setSymptomWhenNow();
       renderSymptomChips();
       if (options.focus) els.newSymptom.focus({ preventScroll: true });
     }
@@ -2739,6 +4188,9 @@
       event.preventDefault();
       if (!validateForm()) return;
 
+      const when = resolveDateTimeInputs(els.symptomDate, els.symptomTime, els.symptomWhenError, symptomWhenTouched);
+      if (!when) return;
+
       const symptom = resolveSymptomForSubmit();
       if (!symptom) return;
 
@@ -2747,20 +4199,13 @@
         return { id: loc.id, label: loc.label, group: loc.group };
       });
 
-      const now = new Date();
       const entry = {
         id: uid(),
         symptom,
         locations,
         intensity: severityInfo(els.intensity.value).value,
         notes: els.notes.value.trim().slice(0, MAX_NOTES),
-        timestamp: {
-          iso: now.toISOString(),
-          hour: now.getHours(),
-          day: now.getDate(),
-          month: now.getMonth() + 1,
-          year: now.getFullYear()
-        }
+        timestamp: timestampFromDate(when)
       };
 
       lastDeleted = null;
@@ -2940,21 +4385,22 @@
     }
 
     function renderActions() {
-      const empty = entries.length === 0;
-      els.exportDocxBtn.disabled = empty;
-      els.exportBtn.disabled = empty;
-      els.clearBtn.disabled = empty;
+      els.clearBtn.disabled = entries.length === 0;
     }
 
     function renderAll() {
       renderEntries();
       renderSummary();
       renderActions();
+      renderCyclePage();
+      renderFoodPage();
+      renderCalendar();
+      renderExportView();
     }
 
     /* ---------- Delete, undo, clear ---------- */
 
-    function handleDelete(id, index) {
+    function handleDelete(id, index, options = {}) {
       const entry = entries.find(item => item.id === id);
       if (!entry) return;
       const next = entries.filter(item => item.id !== id);
@@ -2969,6 +4415,11 @@
         action: { label: 'Undo', onClick: undoDelete },
         duration: 8000
       });
+
+      if (options.source === 'calendar') {
+        focusCalendarSelectedDay();
+        return;
+      }
 
       const buttons = els.entries.querySelectorAll('.entry-delete');
       if (buttons.length) {
@@ -2993,9 +4444,13 @@
       renderAll();
       showToast('Entry restored', { icon: 'check' });
 
-      const buttons = Array.from(els.entries.querySelectorAll('.entry-delete'));
-      const restored = buttons.find(btn => btn.dataset.id === entry.id);
-      if (restored) restored.focus({ preventScroll: true });
+      if (activeRoute === 'symptoms') {
+        const buttons = Array.from(els.entries.querySelectorAll('.entry-delete'));
+        const restored = buttons.find(btn => btn.dataset.id === entry.id);
+        if (restored) restored.focus({ preventScroll: true });
+      } else if (activeRoute === 'calendar') {
+        focusCalendarSelectedDay();
+      }
     }
 
     function openClearDialog() {
@@ -3019,6 +4474,1314 @@
       els.newSymptom.focus({ preventScroll: true });
     }
 
+    /* ---------- Period cycle tracker ---------- */
+
+    function periodsOldestFirst() {
+      return periodEpisodes.slice().sort((a, b) => a.startDate.localeCompare(b.startDate) || a.createdAt.localeCompare(b.createdAt));
+    }
+
+    function periodEffectiveEnd(episode) {
+      if (episode.endDate) return episode.endDate;
+      const today = todayKey();
+      return episode.startDate <= today ? today : episode.startDate;
+    }
+
+    function computeCycleEstimate() {
+      const asc = periodsOldestFirst();
+      const intervals = [];
+      for (let i = 1; i < asc.length; i++) {
+        intervals.push(daysBetweenKeys(asc[i - 1].startDate, asc[i].startDate));
+      }
+      const plausible = intervals.filter(days => days >= 15 && days <= 60);
+      const recent = plausible.slice(-6);
+      let average = null;
+      let nextKey = null;
+      let min = null;
+      let max = null;
+      if (recent.length) {
+        average = Math.round(recent.reduce((sum, days) => sum + days, 0) / recent.length);
+        min = Math.min(...recent);
+        max = Math.max(...recent);
+        nextKey = addDaysKey(asc[asc.length - 1].startDate, average);
+      }
+      return { asc, intervals, plausible, recent, average, nextKey, min, max };
+    }
+
+    function episodesCoveringKey(key) {
+      return periodEpisodes.filter(episode => key >= episode.startDate && key <= periodEffectiveEnd(episode));
+    }
+
+    function clearCycleErrors() {
+      setFieldError(els.cycleStart, '');
+      setFieldError(els.cycleEnd, '');
+      els.cycleFormError.textContent = '';
+      els.cycleFormError.hidden = true;
+    }
+
+    function updateCycleNotesCount() {
+      els.cycleNotesCount.textContent = `${els.cycleNotes.value.length} / ${MAX_NOTES}`;
+    }
+
+    function setCycleFormMode(editing) {
+      els.cycleFormTitle.textContent = editing ? 'Edit period' : 'Log a period';
+      els.cycleEditFlag.hidden = !editing;
+      els.cycleCancelEdit.hidden = !editing;
+      els.cycleSaveBtn.textContent = editing ? 'Save changes' : 'Save period';
+    }
+
+    function resetCycleForm(startKey = todayKey()) {
+      editingPeriodId = null;
+      els.cycleForm.reset();
+      const today = todayKey();
+      const key = normalizeDateKey(startKey) || today;
+      els.cycleStart.max = today;
+      els.cycleEnd.max = today;
+      els.cycleStart.value = key;
+      els.cycleEnd.value = '';
+      els.cycleFlow.value = 'medium';
+      els.cycleCramps.value = 'none';
+      clearCycleErrors();
+      updateCycleNotesCount();
+      setCycleFormMode(false);
+    }
+
+    function startCycleEdit(id) {
+      const episode = periodEpisodes.find(item => item.id === id);
+      if (!episode) return false;
+      editingPeriodId = episode.id;
+      els.cycleForm.reset();
+      const today = todayKey();
+      els.cycleStart.max = today;
+      els.cycleEnd.max = today;
+      els.cycleStart.value = episode.startDate;
+      els.cycleEnd.value = episode.endDate || '';
+      els.cycleFlow.value = episode.flow;
+      els.cycleCramps.value = episode.cramps;
+      els.cycleNotes.value = episode.notes;
+      clearCycleErrors();
+      updateCycleNotesCount();
+      setCycleFormMode(true);
+      if (activeRoute === 'cycle') els.cycleStart.focus({ preventScroll: false });
+      return true;
+    }
+
+    function findOverlappingPeriod(startKey, endKey, excludeId) {
+      const newEnd = endKey || todayKey();
+      for (const episode of periodEpisodes) {
+        if (episode.id === excludeId) continue;
+        const existingEnd = periodEffectiveEnd(episode);
+        if (startKey <= existingEnd && episode.startDate <= newEnd) return episode;
+      }
+      return null;
+    }
+
+    function handleCycleSubmit(event) {
+      event.preventDefault();
+      clearCycleErrors();
+
+      const today = todayKey();
+      const startKey = normalizeDateKey(els.cycleStart.value);
+      const endRaw = els.cycleEnd.value;
+      let endKey = null;
+      let firstInvalid = null;
+
+      if (!startKey) {
+        setFieldError(els.cycleStart, 'Choose a start date.');
+        firstInvalid = els.cycleStart;
+      } else if (startKey > today) {
+        setFieldError(els.cycleStart, 'Start date can’t be in the future.');
+        firstInvalid = els.cycleStart;
+      }
+
+      if (endRaw) {
+        endKey = normalizeDateKey(endRaw);
+        if (!endKey) {
+          setFieldError(els.cycleEnd, 'Choose a valid end date.');
+          if (!firstInvalid) firstInvalid = els.cycleEnd;
+        } else if (endKey > today) {
+          setFieldError(els.cycleEnd, 'End date can’t be in the future.');
+          if (!firstInvalid) firstInvalid = els.cycleEnd;
+        } else if (startKey && endKey < startKey) {
+          setFieldError(els.cycleEnd, 'End date can’t be before the start date.');
+          if (!firstInvalid) firstInvalid = els.cycleEnd;
+        }
+      }
+
+      if (!firstInvalid) {
+        const overlap = findOverlappingPeriod(startKey, endKey, editingPeriodId);
+        if (overlap) {
+          const overlapStart = fmtDate.format(parseDateKey(overlap.startDate));
+          const overlapEnd = overlap.endDate ? fmtDate.format(parseDateKey(overlap.endDate)) : 'ongoing';
+          els.cycleFormError.textContent = `This period overlaps an existing episode (${overlapStart} – ${overlapEnd}). Edit or remove that episode first.`;
+          els.cycleFormError.hidden = false;
+          firstInvalid = els.cycleStart;
+        }
+      }
+
+      if (firstInvalid) {
+        firstInvalid.focus({ preventScroll: false });
+        return;
+      }
+
+      const flow = FLOW_LABELS[els.cycleFlow.value] ? els.cycleFlow.value : 'medium';
+      const cramps = CRAMP_LABELS[els.cycleCramps.value] ? els.cycleCramps.value : 'none';
+      const notes = els.cycleNotes.value.trim().slice(0, MAX_NOTES);
+      const nowIso = new Date().toISOString();
+      const wasEditing = Boolean(editingPeriodId);
+      let saved = null;
+      let next = null;
+
+      if (wasEditing) {
+        const current = periodEpisodes.find(item => item.id === editingPeriodId);
+        if (!current) {
+          resetCycleForm();
+          renderAll();
+          return;
+        }
+        saved = { ...current, startDate: startKey, endDate: endKey, flow, cramps, notes, updatedAt: nowIso };
+        next = periodEpisodes.map(item => item.id === saved.id ? saved : item);
+      } else {
+        saved = {
+          id: uid(), startDate: startKey, endDate: endKey, flow, cramps, notes,
+          createdAt: nowIso, updatedAt: nowIso
+        };
+        next = [saved, ...periodEpisodes];
+      }
+
+      if (!commitPeriods(next)) return;
+      freshCycleId = saved.id;
+      resetCycleForm();
+      renderAll();
+      if (storageOK) {
+        showToast(wasEditing ? 'Period updated' : 'Period saved to this browser', { icon: 'check' });
+      } else {
+        showToast(wasEditing ? 'Period updated for this session only' : 'Period added for this session only — browser storage is blocked.', { icon: 'alert', duration: 5200 });
+      }
+    }
+
+    function formatCycleDuration(episode) {
+      if (episode.endDate) {
+        const days = daysBetweenKeys(episode.startDate, episode.endDate) + 1;
+        return `${days} ${plural(days, 'day', 'days')}`;
+      }
+      const days = Math.max(1, daysBetweenKeys(episode.startDate, todayKey()) + 1);
+      return `Ongoing · day ${days}`;
+    }
+
+    function buildCycleCard(episode, intervalsById, isFresh) {
+      const startDate = parseDateKey(episode.startDate);
+      const card = el('article', 'cycle-entry' + (isFresh ? ' is-fresh' : ''));
+      card.dataset.id = episode.id;
+
+      const dates = el('div', 'cycle-dates');
+      dates.append(el('span', 'cycle-start', fmtDate.format(startDate)));
+      dates.append(el('span', 'cycle-duration', formatCycleDuration(episode)));
+
+      const main = el('div', 'cycle-main');
+      const titleRow = el('div', 'cycle-title-row');
+      titleRow.append(el('span', 'meta-chip' + (episode.flow === 'heavy' ? ' flow-heavy' : ''), `Flow: ${FLOW_LABELS[episode.flow]}`));
+      titleRow.append(el('span', 'meta-chip', `Cramps: ${CRAMP_LABELS[episode.cramps]}`));
+      main.append(titleRow);
+
+      const interval = intervalsById.get(episode.id);
+      const intervalNote = interval === undefined
+        ? 'First logged period'
+        : `Cycle length: ${interval} ${plural(interval, 'day', 'days')} since previous start${interval < 15 || interval > 60 ? ' · not used in estimate' : ''}`;
+      main.append(el('p', 'cycle-linkline', intervalNote));
+      if (episode.notes) main.append(el('p', 'entry-notes', episode.notes));
+
+      const actions = el('div', 'cycle-actions');
+      const editBtn = el('button', 'icon-btn cycle-edit-btn');
+      editBtn.type = 'button';
+      editBtn.dataset.editId = episode.id;
+      editBtn.title = 'Edit period';
+      editBtn.setAttribute('aria-label', `Edit period starting ${fmtDate.format(startDate)}`);
+      editBtn.innerHTML = PENCIL_ICON;
+
+      const deleteBtn = el('button', 'icon-btn entry-delete cycle-delete-btn');
+      deleteBtn.type = 'button';
+      deleteBtn.dataset.deleteId = episode.id;
+      deleteBtn.title = 'Delete period';
+      deleteBtn.setAttribute('aria-label', `Delete period starting ${fmtDate.format(startDate)}`);
+      deleteBtn.innerHTML = TRASH_ICON;
+
+      actions.append(editBtn, deleteBtn);
+      card.append(dates, main, actions);
+      return card;
+    }
+
+    function statCardNode(label, value, note) {
+      const card = el('div', 'stat-card');
+      card.append(el('p', 'stat-label', label), el('p', 'stat-value', value), el('p', 'stat-note', note));
+      return card;
+    }
+
+    function renderCyclePage() {
+      const estimate = computeCycleEstimate();
+      const today = todayKey();
+      const last = estimate.asc[estimate.asc.length - 1] || null;
+
+      const lastValue = last ? fmtDate.format(parseDateKey(last.startDate)) : '—';
+      const lastNote = last
+        ? (last.endDate ? `Current cycle day ${daysBetweenKeys(last.startDate, today) + 1}` : 'Ongoing')
+        : 'No periods logged yet';
+
+      const averageValue = estimate.average !== null ? `${estimate.average} days` : '—';
+      const averageNote = estimate.average !== null
+        ? `Last ${estimate.recent.length} ${plural(estimate.recent.length, 'cycle', 'cycles')} · range ${estimate.min}–${estimate.max} days`
+        : 'Needs at least two period starts 15–60 days apart';
+
+      const nextValue = estimate.nextKey ? fmtDate.format(parseDateKey(estimate.nextKey)) : '—';
+      const nextNote = estimate.nextKey
+        ? `Estimate only · based on ${estimate.recent.length} ${plural(estimate.recent.length, 'cycle', 'cycles')}`
+        : 'No estimate yet';
+
+      els.cycleStats.replaceChildren(
+        statCardNode('Last period start', lastValue, lastNote),
+        statCardNode('Average cycle length', averageValue, averageNote),
+        statCardNode('Next period estimate', nextValue, nextNote)
+      );
+
+      let note = '';
+      if (!estimate.recent.length) {
+        note = estimate.intervals.length
+          ? 'Intervals shorter than 15 days or longer than 60 days are left out of the estimate.'
+          : 'Estimates appear after at least two period starts are logged.';
+      } else if (estimate.nextKey && estimate.nextKey < today) {
+        note = 'The estimated start date has passed. It may be late, or your recent average may still be settling.';
+      } else {
+        note = 'Estimates use only your logged start dates and are not a guarantee.';
+      }
+      els.cycleEstimateNote.textContent = note;
+
+      const count = periodEpisodes.length;
+      els.cycleCount.textContent = String(count);
+      els.cycleCountSr.textContent = `${count} ${plural(count, 'episode', 'episodes')}`;
+      els.cycleEmpty.hidden = count > 0;
+      els.cycleEntries.hidden = count === 0;
+      els.cycleEntries.replaceChildren();
+
+      const fresh = freshCycleId;
+      freshCycleId = null;
+      if (!count) return;
+
+      const intervalsById = new Map();
+      for (let i = 1; i < estimate.asc.length; i++) {
+        intervalsById.set(estimate.asc[i].id, daysBetweenKeys(estimate.asc[i - 1].startDate, estimate.asc[i].startDate));
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const episode of periodEpisodes) {
+        frag.append(buildCycleCard(episode, intervalsById, episode.id === fresh));
+      }
+      els.cycleEntries.append(frag);
+    }
+
+    function handleCycleDelete(id) {
+      const index = periodEpisodes.findIndex(item => item.id === id);
+      if (index === -1) return;
+      const episode = periodEpisodes[index];
+      if (!commitPeriods(periodEpisodes.filter(item => item.id !== id))) return;
+
+      if (editingPeriodId === id) resetCycleForm();
+      freshCycleId = null;
+      renderAll();
+
+      showToast('Period deleted', {
+        icon: 'trash',
+        duration: 8000,
+        action: {
+          label: 'Undo',
+          onClick: () => {
+            if (periodEpisodes.some(item => item.id === episode.id)) return;
+            if (!commitPeriods([...periodEpisodes, episode])) return;
+            freshCycleId = episode.id;
+            renderAll();
+            showToast('Period restored', { icon: 'check' });
+            if (activeRoute === 'cycle') {
+              const buttons = Array.from(els.cycleEntries.querySelectorAll('.cycle-delete-btn'));
+              const target = buttons.find(button => button.dataset.deleteId === episode.id);
+              if (target) target.focus({ preventScroll: true });
+            } else if (activeRoute === 'calendar') {
+              focusCalendarSelectedDay();
+            }
+          }
+        }
+      });
+
+      const buttons = els.cycleEntries.querySelectorAll('.cycle-delete-btn');
+      if (buttons.length) {
+        const target = buttons[Math.min(index, buttons.length - 1)];
+        if (target) target.focus({ preventScroll: true });
+      } else {
+        els.cycleStart.focus({ preventScroll: true });
+      }
+    }
+
+    /* ---------- Food tracker ---------- */
+
+    function findExistingFood(raw) {
+      const key = cleanFoodName(raw).toLowerCase();
+      if (!key) return null;
+      for (const name of customFoods) {
+        if (name.toLowerCase() === key) return name;
+      }
+      return null;
+    }
+
+    function updateFoodCount() {
+      const count = selectedFoods.length;
+      els.foodCount.hidden = count === 0;
+      els.foodCount.textContent = `${count} selected`;
+    }
+
+    function buildFoodChip(name) {
+      const selected = selectedFoods.includes(name);
+      const wrap = el('span', 'chip-wrap');
+      wrap.classList.toggle('is-selected', selected);
+
+      const chip = el('button', 'chip', name);
+      chip.type = 'button';
+      chip.dataset.food = name;
+      chip.setAttribute('aria-pressed', String(selected));
+
+      const remove = el('button', 'chip-remove');
+      remove.type = 'button';
+      remove.dataset.removeFood = name;
+      remove.setAttribute('aria-label', `Delete ${name} from your foods`);
+      remove.title = `Delete ${name}`;
+      remove.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+      wrap.append(chip, remove);
+      return wrap;
+    }
+
+    function renderFoodChips() {
+      selectedFoods = selectedFoods.filter(name => customFoods.includes(name));
+      const frag = document.createDocumentFragment();
+      for (const name of customFoods) frag.append(buildFoodChip(name));
+      els.foodChips.replaceChildren(frag);
+      els.foodCustomGroup.hidden = customFoods.length === 0;
+      updateFoodCount();
+    }
+
+    function syncFoodSelection() {
+      els.foodChips.querySelectorAll('.chip').forEach(chip => {
+        const selected = selectedFoods.includes(chip.dataset.food);
+        chip.setAttribute('aria-pressed', String(selected));
+        const wrap = chip.closest('.chip-wrap');
+        if (wrap) wrap.classList.toggle('is-selected', selected);
+      });
+      updateFoodCount();
+    }
+
+    function addFoodFromInput() {
+      const name = cleanFoodName(els.newFood.value);
+      if (!name) {
+        setFieldError(els.newFood, 'Type a food to add.');
+        els.newFood.focus({ preventScroll: true });
+        return null;
+      }
+
+      const existing = findExistingFood(name);
+      if (existing) {
+        if (!selectedFoods.includes(existing)) {
+          if (selectedFoods.length >= MAX_FOODS_PER_ENTRY) {
+            setFieldError(els.newFood, `You can add up to ${MAX_FOODS_PER_ENTRY} foods to one entry.`);
+            els.newFood.focus({ preventScroll: true });
+            return null;
+          }
+          selectedFoods.push(existing);
+        }
+        els.newFood.value = '';
+        setFieldError(els.newFood, '');
+        renderFoodChips();
+        syncFoodSelection();
+        els.foodStatus.textContent = `${existing} selected.`;
+        els.newFood.focus({ preventScroll: true });
+        return existing;
+      }
+
+      if (customFoods.length >= MAX_CUSTOM_FOODS) {
+        setFieldError(els.newFood, `You’ve reached the limit of ${MAX_CUSTOM_FOODS} saved foods.`);
+        els.newFood.focus({ preventScroll: true });
+        return null;
+      }
+      if (selectedFoods.length >= MAX_FOODS_PER_ENTRY) {
+        setFieldError(els.newFood, `You can add up to ${MAX_FOODS_PER_ENTRY} foods to one entry.`);
+        els.newFood.focus({ preventScroll: true });
+        return null;
+      }
+
+      const next = [...customFoods, name];
+      if (!writeFoodLibrary(next)) {
+        els.newFood.focus({ preventScroll: true });
+        return null;
+      }
+      customFoods = next;
+      selectedFoods.push(name);
+      els.newFood.value = '';
+      setFieldError(els.newFood, '');
+      renderFoodChips();
+      syncFoodSelection();
+      els.foodStatus.textContent = `${name} added and selected.`;
+      els.newFood.focus({ preventScroll: true });
+      return name;
+    }
+
+    function deleteCustomFood(name) {
+      const index = customFoods.indexOf(name);
+      if (index === -1) return false;
+
+      const next = customFoods.filter((_, i) => i !== index);
+      if (!writeFoodLibrary(next)) return false;
+
+      customFoods = next;
+      selectedFoods = selectedFoods.filter(food => food !== name);
+      renderFoodChips();
+      syncFoodSelection();
+      els.foodStatus.textContent = `${name} removed from your foods.`;
+
+      const removeButtons = els.foodChips.querySelectorAll('.chip-remove');
+      if (removeButtons.length) removeButtons[Math.min(index, removeButtons.length - 1)].focus({ preventScroll: true });
+      else els.newFood.focus({ preventScroll: true });
+
+      showToast(`“${name}” removed from your foods`, {
+        icon: 'trash',
+        duration: 8000,
+        action: {
+          label: 'Undo',
+          onClick: () => {
+            if (customFoods.includes(name)) return;
+            if (customFoods.length >= MAX_CUSTOM_FOODS) {
+              showToast('Could not restore — your food list is full.', { icon: 'alert', duration: 5200 });
+              return;
+            }
+            const restoredList = customFoods.slice();
+            restoredList.splice(Math.min(Math.max(index, 0), restoredList.length), 0, name);
+            if (!writeFoodLibrary(restoredList)) return;
+            customFoods = restoredList;
+            renderFoodChips();
+            syncFoodSelection();
+            els.foodStatus.textContent = `${name} restored to your foods.`;
+            const buttons = Array.from(els.foodChips.querySelectorAll('.chip-remove'));
+            const target = buttons.find(button => button.dataset.removeFood === name);
+            if (target) target.focus({ preventScroll: true });
+            showToast('Food restored to your list', { icon: 'check' });
+          }
+        }
+      });
+      return true;
+    }
+
+    function buildReactionChip(name) {
+      const chip = el('button', 'chip', name);
+      chip.type = 'button';
+      chip.dataset.reaction = name;
+      chip.setAttribute('aria-pressed', String(selectedReactions.includes(name)));
+      return chip;
+    }
+
+    function renderReactionChips() {
+      const available = new Set([...PRESET_SYMPTOMS, ...customSymptoms]);
+      selectedReactions = selectedReactions.filter(name => available.has(name));
+
+      const presetFrag = document.createDocumentFragment();
+      for (const name of PRESET_SYMPTOMS) presetFrag.append(buildReactionChip(name));
+      els.reactionPresetChips.replaceChildren(presetFrag);
+
+      const customFrag = document.createDocumentFragment();
+      for (const name of customSymptoms) customFrag.append(buildReactionChip(name));
+      els.reactionCustomChips.replaceChildren(customFrag);
+      els.reactionCustomGroup.hidden = customSymptoms.length === 0;
+    }
+
+    function syncReactionSelection() {
+      els.reactionPicker.querySelectorAll('.chip[data-reaction]').forEach(chip => {
+        chip.setAttribute('aria-pressed', String(selectedReactions.includes(chip.dataset.reaction)));
+      });
+    }
+
+    function updateReactionIntensityState() {
+      const enabled = selectedReactions.length > 0;
+      els.foodIntensity.disabled = !enabled;
+      els.foodIntensityField.classList.toggle('is-disabled', !enabled);
+    }
+
+    function refreshReactionPicker() {
+      renderReactionChips();
+      syncReactionSelection();
+      updateReactionIntensityState();
+    }
+
+    function addReactionFromInput() {
+      const name = cleanSymptomName(els.newReaction.value);
+      if (!name) {
+        setFieldError(els.newReaction, 'Type a reaction to add.');
+        els.newReaction.focus({ preventScroll: true });
+        return null;
+      }
+
+      const existing = findExistingSymptom(name);
+      if (existing) {
+        if (!selectedReactions.includes(existing)) {
+          if (selectedReactions.length >= MAX_REACTIONS_PER_ENTRY) {
+            setFieldError(els.newReaction, `You can select up to ${MAX_REACTIONS_PER_ENTRY} reactions for one entry.`);
+            els.newReaction.focus({ preventScroll: true });
+            return null;
+          }
+          selectedReactions.push(existing);
+        }
+        els.newReaction.value = '';
+        setFieldError(els.newReaction, '');
+        syncReactionSelection();
+        updateReactionIntensityState();
+        els.reactionStatus.textContent = `${existing} selected as a reaction.`;
+        els.newReaction.focus({ preventScroll: true });
+        return existing;
+      }
+
+      if (customSymptoms.length >= MAX_CUSTOM_SYMPTOMS) {
+        setFieldError(els.newReaction, `You’ve reached the limit of ${MAX_CUSTOM_SYMPTOMS} custom symptoms.`);
+        els.newReaction.focus({ preventScroll: true });
+        return null;
+      }
+      if (selectedReactions.length >= MAX_REACTIONS_PER_ENTRY) {
+        setFieldError(els.newReaction, `You can select up to ${MAX_REACTIONS_PER_ENTRY} reactions for one entry.`);
+        els.newReaction.focus({ preventScroll: true });
+        return null;
+      }
+
+      const next = [...customSymptoms, name];
+      if (!writeCustomSymptoms(next)) {
+        els.newReaction.focus({ preventScroll: true });
+        return null;
+      }
+      customSymptoms = next;
+      selectedReactions.push(name);
+      els.newReaction.value = '';
+      setFieldError(els.newReaction, '');
+      renderSymptomChips();
+      syncSymptomSelection();
+      renderReactionChips();
+      syncReactionSelection();
+      updateReactionIntensityState();
+      els.reactionStatus.textContent = `${name} added to your symptoms and selected as a reaction.`;
+      els.newReaction.focus({ preventScroll: true });
+      return name;
+    }
+
+    function syncFoodReactionIntensity() {
+      const info = severityInfo(els.foodIntensity.value);
+      const t = (info.value - 1) / 9;
+      els.foodIntensity.value = String(info.value);
+      els.foodIntensity.style.setProperty('--level-color', info.color);
+      els.foodIntensity.style.setProperty('--t', t.toFixed(4));
+      els.foodIntensityReadout.style.setProperty('--level-color', info.color);
+      els.foodIntensityReadout.style.setProperty('--level-soft', info.soft);
+      els.foodIntensityNumber.textContent = String(info.value);
+      els.foodIntensityWord.textContent = info.label;
+      els.foodIntensity.setAttribute('aria-valuetext', `${info.value} out of 10, ${info.label}`);
+    }
+
+    function updateFoodNotesCount() {
+      els.foodNotesCount.textContent = `${els.foodNotes.value.length} / ${MAX_NOTES}`;
+    }
+
+    function syncSelectEmpty(select) {
+      select.classList.toggle('is-empty', select.value === '');
+    }
+
+    function setFoodWhenNow() {
+      foodWhenTouched = false;
+      writeDateTimeInputs(els.foodDate, els.foodTime, new Date());
+      clearWhenError(els.foodDate, els.foodTime, els.foodWhenError);
+      renderFoodLinkOptions();
+    }
+
+    function prefillFoodDate(key) {
+      const date = parseDateKey(key);
+      if (!date) return;
+      const today = todayKey();
+      els.foodDate.max = today;
+      els.foodDate.value = key;
+      els.foodTime.value = key === today ? timeInputValue(new Date()) : '09:00';
+      foodWhenTouched = true;
+      clearWhenError(els.foodDate, els.foodTime, els.foodWhenError);
+      renderFoodLinkOptions();
+    }
+
+    function foodLinkCandidates(dateKeyValue) {
+      if (!dateKeyValue) return [];
+      const allowed = new Set([addDaysKey(dateKeyValue, -1), dateKeyValue, addDaysKey(dateKeyValue, 1)]);
+      return entries
+        .filter(entry => allowed.has(dayKey(new Date(entry.timestamp.iso))))
+        .sort((a, b) => Date.parse(a.timestamp.iso) - Date.parse(b.timestamp.iso));
+    }
+
+    function renderFoodLinkOptions() {
+      const key = normalizeDateKey(els.foodDate.value);
+      const candidates = key ? foodLinkCandidates(key) : [];
+      const allowedIds = new Set(candidates.map(entry => entry.id));
+      selectedLinkedSymptomIds = selectedLinkedSymptomIds.filter(id => allowedIds.has(id));
+
+      if (!candidates.length) {
+        const p = el('p', 'field-hint link-empty', key ? 'No symptom entries on this day or adjacent days.' : 'Choose a date to see nearby symptom entries.');
+        els.foodLinkList.replaceChildren(p);
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const entry of candidates) {
+        const date = new Date(entry.timestamp.iso);
+        const entryKey = dayKey(date);
+        const label = el('label', 'link-option');
+        const checkbox = el('input');
+        checkbox.type = 'checkbox';
+        checkbox.value = entry.id;
+        checkbox.checked = selectedLinkedSymptomIds.includes(entry.id);
+
+        const main = el('span', 'link-option-main');
+        const title = el('span', 'link-option-title');
+        const prefix = (entryKey === key ? '' : `${fmtDate.format(date)} · `) + fmtTime.format(date);
+        title.append(el('strong', '', prefix), document.createTextNode(` ${entry.symptom}`));
+        const metaText = `Intensity ${entry.intensity}/10 · ${entry.locations.map(location => location.label).join(', ')}`;
+        main.append(title, el('span', 'link-option-meta', metaText));
+        label.append(checkbox, main);
+        frag.append(label);
+      }
+      els.foodLinkList.replaceChildren(frag);
+    }
+
+    function clearFoodErrors() {
+      setFieldError(els.newFood, '');
+      setFieldError(els.newReaction, '');
+      clearWhenError(els.foodDate, els.foodTime, els.foodWhenError);
+    }
+
+    function resetFoodForm(options = {}) {
+      els.foodForm.reset();
+      clearFoodErrors();
+      selectedFoods = [];
+      selectedReactions = [];
+      selectedLinkedSymptomIds = [];
+      els.foodMeal.classList.add('is-empty');
+      els.foodOnset.classList.add('is-empty');
+      updateFoodNotesCount();
+      syncFoodReactionIntensity();
+      updateReactionIntensityState();
+      renderFoodChips();
+      syncFoodSelection();
+      renderReactionChips();
+      syncReactionSelection();
+      setFoodWhenNow();
+      if (options.focus) els.newFood.focus({ preventScroll: true });
+    }
+
+    function handleFoodSubmit(event) {
+      event.preventDefault();
+      clearFoodErrors();
+      let firstInvalid = null;
+
+      if (els.newFood.value.trim()) {
+        addFoodFromInput();
+        if (!els.foodError.hidden) firstInvalid = els.newFood;
+      }
+      if (els.newReaction.value.trim()) {
+        addReactionFromInput();
+        if (!els.reactionError.hidden && !firstInvalid) firstInvalid = els.newReaction;
+      }
+      if (!firstInvalid && !selectedFoods.length) {
+        setFieldError(els.newFood, 'Add or choose at least one food.');
+        firstInvalid = els.newFood;
+      }
+      if (firstInvalid) {
+        firstInvalid.focus({ preventScroll: false });
+        return;
+      }
+
+      const when = resolveDateTimeInputs(els.foodDate, els.foodTime, els.foodWhenError, foodWhenTouched);
+      if (!when) return;
+
+      const foods = selectedFoods.slice(0, MAX_FOODS_PER_ENTRY);
+      if (!foods.length) {
+        setFieldError(els.newFood, 'Add or choose at least one food.');
+        els.newFood.focus({ preventScroll: false });
+        return;
+      }
+      const reactions = selectedReactions.slice(0, MAX_REACTIONS_PER_ENTRY);
+      const meal = els.foodMeal.value && MEAL_LABELS[els.foodMeal.value] ? els.foodMeal.value : null;
+      const onset = els.foodOnset.value && ONSET_LABELS[els.foodOnset.value] ? els.foodOnset.value : null;
+      const linkedSymptomIds = selectedLinkedSymptomIds.filter(id => entries.some(entry => entry.id === id));
+
+      const entry = {
+        id: uid(),
+        foods,
+        meal,
+        timestamp: timestampFromDate(when),
+        reactions,
+        reactionIntensity: reactions.length ? severityInfo(els.foodIntensity.value).value : null,
+        onset,
+        linkedSymptomIds,
+        notes: els.foodNotes.value.trim().slice(0, MAX_NOTES),
+        createdAt: new Date().toISOString()
+      };
+
+      if (!commitFoodEntries([entry, ...foodEntries])) return;
+      freshFoodId = entry.id;
+      resetFoodForm({ focus: true });
+      renderAll();
+      if (storageOK) showToast('Food entry saved to this browser', { icon: 'check' });
+      else showToast('Food entry added for this session only — browser storage is blocked.', { icon: 'alert', duration: 5200 });
+    }
+
+    function severityBadgeNode(value) {
+      const info = severityInfo(value);
+      const badge = el('span', 'severity');
+      badge.style.setProperty('--level-color', info.color);
+      badge.style.setProperty('--level-soft', info.soft);
+      badge.title = `Intensity ${info.value} of 10 — ${info.label}`;
+      badge.append(el('strong', '', String(info.value)), el('span', 'sev-den', '/10'), el('span', 'sev-word', info.label));
+      return badge;
+    }
+
+    function linkedSymptomEntriesFor(entry) {
+      const byId = new Map(entries.map(item => [item.id, item]));
+      return entry.linkedSymptomIds.map(id => byId.get(id)).filter(Boolean);
+    }
+
+    function linkedEntryReference(entry, referenceDateKey) {
+      const date = new Date(entry.timestamp.iso);
+      const key = dayKey(date);
+      const prefix = key === referenceDateKey ? fmtTime.format(date) : `${fmtDate.format(date)} · ${fmtTime.format(date)}`;
+      return `${prefix} — ${entry.symptom} (${entry.intensity}/10)`;
+    }
+
+    function buildFoodEntryNode(entry, isFresh) {
+      const date = new Date(entry.timestamp.iso);
+      const timeText = fmtTime.format(date);
+      const dateKeyValue = dayKey(date);
+      const li = el('li', 'entry' + (isFresh ? ' is-fresh' : ''));
+      li.dataset.id = entry.id;
+
+      const time = el('time', 'entry-time', timeText);
+      time.dateTime = entry.timestamp.iso;
+      time.title = `Logged ${fmtDate.format(date)} at ${timeText}`;
+
+      const main = el('div', 'entry-main');
+      const titleRow = el('div', 'entry-title-row');
+      titleRow.append(el('h4', 'entry-symptom', entry.foods.join(', ')));
+      if (entry.meal) titleRow.append(el('span', 'entry-location', MEAL_LABELS[entry.meal]));
+      main.append(titleRow);
+
+      if (entry.reactions.length) {
+        const row = el('div', 'food-reaction-row');
+        row.append(el('span', 'food-reaction-label', 'Reactions:'));
+        for (const reaction of entry.reactions) row.append(el('span', 'reaction-tag', reaction));
+        if (entry.reactionIntensity) row.append(severityBadgeNode(entry.reactionIntensity));
+        main.append(row);
+      }
+
+      if (entry.onset) {
+        const row = el('p', 'food-extra-row');
+        row.append(el('span', 'food-extra-label', 'Onset: '), document.createTextNode(ONSET_LABELS[entry.onset]));
+        main.append(row);
+      }
+
+      const linked = linkedSymptomEntriesFor(entry);
+      if (linked.length) {
+        const row = el('p', 'food-extra-row');
+        row.append(el('span', 'food-extra-label', 'Linked symptoms: '), document.createTextNode(linked.map(item => linkedEntryReference(item, dateKeyValue)).join(' · ')));
+        main.append(row);
+      }
+
+      if (entry.notes) main.append(el('p', 'entry-notes', entry.notes));
+
+      const actions = el('div', 'entry-actions');
+      const del = el('button', 'icon-btn food-delete-btn');
+      del.type = 'button';
+      del.dataset.id = entry.id;
+      del.title = 'Delete food entry';
+      del.setAttribute('aria-label', `Delete food entry from ${fmtDate.format(date)} at ${timeText}`);
+      del.innerHTML = TRASH_ICON;
+      actions.append(del);
+
+      li.append(time, main, actions);
+      return li;
+    }
+
+    function renderFoodHistory() {
+      const count = foodEntries.length;
+      els.foodEntryCount.textContent = String(count);
+      els.foodEntryCountSr.textContent = `${count} ${plural(count, 'entry', 'entries')}`;
+      els.foodEmpty.hidden = count > 0;
+      els.foodEntries.hidden = count === 0;
+      els.foodEntries.replaceChildren();
+
+      if (!count) {
+        els.foodSummary.hidden = true;
+        els.foodSummary.textContent = '';
+        return;
+      }
+
+      const reactionCounts = new Map();
+      for (const entry of foodEntries) {
+        for (const reaction of entry.reactions) {
+          reactionCounts.set(reaction, (reactionCounts.get(reaction) || 0) + 1);
+        }
+      }
+      let topReaction = '';
+      let topCount = 0;
+      for (const [name, n] of reactionCounts) {
+        if (n > topCount) {
+          topReaction = name;
+          topCount = n;
+        }
+      }
+      const bits = [`${count} ${plural(count, 'entry', 'entries')}`];
+      if (topCount > 0) bits.push(`Most logged reaction: ${topReaction} (${topCount} of ${count} ${plural(count, 'entry', 'entries')})`);
+      else bits.push('No reactions logged yet');
+      els.foodSummary.textContent = bits.join(' · ');
+      els.foodSummary.hidden = false;
+
+      const fresh = freshFoodId;
+      freshFoodId = null;
+      const frag = document.createDocumentFragment();
+      let currentGroup = null;
+      let currentList = null;
+      let lastKey = '';
+
+      for (const entry of foodEntries) {
+        const date = new Date(entry.timestamp.iso);
+        const key = dayKey(date);
+        if (key !== lastKey) {
+          lastKey = key;
+          currentGroup = el('section', 'day-group');
+          const heading = el('h3', 'day-heading');
+          const labels = formatDayHeading(date);
+          const title = el('span', 'day-title', labels.title);
+          const dateEl = el('time', 'day-date', labels.date);
+          dateEl.dateTime = key;
+          heading.append(title, dateEl);
+          currentGroup.append(heading);
+          currentList = el('ol', 'entry-list');
+          currentGroup.append(currentList);
+          frag.append(currentGroup);
+        }
+        currentList.append(buildFoodEntryNode(entry, entry.id === fresh));
+      }
+      els.foodEntries.append(frag);
+    }
+
+    function renderFoodPage() {
+      renderFoodChips();
+      syncFoodSelection();
+      renderReactionChips();
+      syncReactionSelection();
+      updateReactionIntensityState();
+      renderFoodLinkOptions();
+      renderFoodHistory();
+    }
+
+    function handleFoodDelete(id, index, options = {}) {
+      const entry = foodEntries.find(item => item.id === id);
+      if (!entry) return;
+      if (!commitFoodEntries(foodEntries.filter(item => item.id !== id))) return;
+
+      freshFoodId = null;
+      renderAll();
+      showToast('Food entry deleted', {
+        icon: 'trash',
+        duration: 8000,
+        action: {
+          label: 'Undo',
+          onClick: () => {
+            if (foodEntries.some(item => item.id === entry.id)) return;
+            if (!commitFoodEntries([entry, ...foodEntries])) return;
+            freshFoodId = entry.id;
+            renderAll();
+            showToast('Food entry restored', { icon: 'check' });
+            if (activeRoute === 'food') {
+              const buttons = Array.from(els.foodEntries.querySelectorAll('.food-delete-btn'));
+              const restored = buttons.find(button => button.dataset.id === entry.id);
+              if (restored) restored.focus({ preventScroll: true });
+            } else if (activeRoute === 'calendar') {
+              focusCalendarSelectedDay();
+            }
+          }
+        }
+      });
+
+      if (options.source === 'calendar') {
+        focusCalendarSelectedDay();
+        return;
+      }
+      const buttons = els.foodEntries.querySelectorAll('.food-delete-btn');
+      if (buttons.length) {
+        const target = buttons[Math.min(Math.max(index, 0), buttons.length - 1)];
+        if (target) target.focus({ preventScroll: true });
+      } else {
+        els.newFood.focus({ preventScroll: true });
+      }
+    }
+
+    /* ---------- Calendar ---------- */
+
+    function getWeekStartDay() {
+      try {
+        const localeInfo = new Intl.Locale(navigator.language || 'en-US');
+        const info = localeInfo.weekInfo || (typeof localeInfo.getWeekInfo === 'function' ? localeInfo.getWeekInfo() : null);
+        if (info && Number.isInteger(info.firstDay)) return info.firstDay % 7;
+      } catch (err) { /* fall back to Sunday */ }
+      return 0;
+    }
+
+    function ensureCalendarState() {
+      if (calendarYear !== null && calendarMonth !== null && calendarSelectedKey) return;
+      const now = new Date();
+      calendarYear = now.getFullYear();
+      calendarMonth = now.getMonth();
+      calendarSelectedKey = dayKey(now);
+    }
+
+    function calendarEventsForMonth(year, month) {
+      const map = new Map();
+      const get = key => {
+        if (!map.has(key)) map.set(key, { symptoms: [], period: [], foods: [], predicted: false });
+        return map.get(key);
+      };
+
+      for (const entry of entries) get(dayKey(new Date(entry.timestamp.iso))).symptoms.push(entry);
+      for (const entry of foodEntries) get(dayKey(new Date(entry.timestamp.iso))).foods.push(entry);
+
+      for (const episode of periodEpisodes) {
+        const end = periodEffectiveEnd(episode);
+        if (end < episode.startDate) continue;
+        let cursor = episode.startDate;
+        let guard = 0;
+        while (cursor <= end && guard < 400) {
+          const date = parseDateKey(cursor);
+          if (!date) break;
+          if (date.getFullYear() === year && date.getMonth() === month) get(cursor).period.push(episode);
+          cursor = addDaysKey(cursor, 1);
+          guard += 1;
+        }
+      }
+
+      const estimate = computeCycleEstimate();
+      if (estimate.nextKey) {
+        const predictedDate = parseDateKey(estimate.nextKey);
+        if (predictedDate && predictedDate.getFullYear() === year && predictedDate.getMonth() === month) {
+          const event = get(estimate.nextKey);
+          if (!event.period.length) event.predicted = true;
+        }
+      }
+      return map;
+    }
+
+    function calendarDayAriaLabel(date, event) {
+      const parts = [];
+      if (event.symptoms.length) parts.push(`${event.symptoms.length} symptom ${plural(event.symptoms.length, 'entry', 'entries')}`);
+      if (event.period.length) parts.push('period day');
+      if (event.foods.length) parts.push(`${event.foods.length} food ${plural(event.foods.length, 'entry', 'entries')}`);
+      let label = `${fmtDateLong.format(date)}. ${parts.length ? parts.join(', ') + '.' : 'No entries.'}`;
+      if (event.predicted) label += ' Estimated period start (not logged).';
+      return label;
+    }
+
+    function renderCalendar(options = {}) {
+      ensureCalendarState();
+      const weekStart = getWeekStartDay();
+      const weekdayFormatter = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+
+      els.calendarMonthLabel.textContent = fmtMonthYear.format(new Date(calendarYear, calendarMonth, 1));
+
+      const headRow = document.createElement('tr');
+      for (let i = 0; i < 7; i++) {
+        const th = document.createElement('th');
+        th.scope = 'col';
+        th.textContent = weekdayFormatter.format(new Date(2024, 0, 7 + ((weekStart + i) % 7)));
+        headRow.append(th);
+      }
+      els.calendarHead.replaceChildren(headRow);
+
+      const today = todayKey();
+      const events = calendarEventsForMonth(calendarYear, calendarMonth);
+      const selectedDate = parseDateKey(calendarSelectedKey);
+      if (!selectedDate || selectedDate.getFullYear() !== calendarYear || selectedDate.getMonth() !== calendarMonth) {
+        calendarSelectedKey = dayKey(new Date(calendarYear, calendarMonth, 1));
+      }
+
+      const firstWeekday = new Date(calendarYear, calendarMonth, 1).getDay();
+      const offset = (firstWeekday - weekStart + 7) % 7;
+      const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+      const emptyEvent = { symptoms: [], period: [], foods: [], predicted: false };
+
+      const frag = document.createDocumentFragment();
+      let cellIndex = 0;
+      for (let week = 0; week < 6; week++) {
+        const tr = document.createElement('tr');
+        for (let col = 0; col < 7; col++) {
+          const dayNumber = cellIndex - offset + 1;
+          cellIndex += 1;
+          const td = document.createElement('td');
+          if (dayNumber < 1 || dayNumber > daysInMonth) {
+            td.className = 'cal-blank';
+            td.setAttribute('aria-hidden', 'true');
+            tr.append(td);
+            continue;
+          }
+
+          const date = new Date(calendarYear, calendarMonth, dayNumber);
+          const key = dayKey(date);
+          const event = events.get(key) || emptyEvent;
+          const button = el('button', 'cal-day');
+          button.type = 'button';
+          button.dataset.date = key;
+          button.tabIndex = key === calendarSelectedKey ? 0 : -1;
+          button.setAttribute('aria-pressed', String(key === calendarSelectedKey));
+          button.setAttribute('aria-label', calendarDayAriaLabel(date, event));
+          if (key === calendarSelectedKey) button.classList.add('is-selected');
+          if (key === today) {
+            button.classList.add('is-today');
+            button.setAttribute('aria-current', 'date');
+          }
+
+          button.append(el('span', 'cal-daynum', String(dayNumber)));
+          const markers = el('span', 'cal-markers');
+          markers.setAttribute('aria-hidden', 'true');
+          const addMark = (cls, label) => {
+            const mark = el('span', 'cal-mark ' + cls);
+            mark.dataset.label = label;
+            markers.append(mark);
+          };
+          if (event.symptoms.length) addMark('s', 'S' + (event.symptoms.length > 1 ? event.symptoms.length : ''));
+          if (event.period.length) addMark('p', 'P');
+          if (event.foods.length) addMark('f', 'F' + (event.foods.length > 1 ? event.foods.length : ''));
+          if (event.predicted) addMark('est', 'est.');
+          button.append(markers);
+
+          td.append(button);
+          tr.append(td);
+        }
+        frag.append(tr);
+      }
+      els.calendarBody.replaceChildren(frag);
+      renderCalendarDayPanel();
+
+      if (options.focusDay) focusCalendarSelectedDay();
+    }
+
+    function focusCalendarSelectedDay() {
+      const button = Array.from(els.calendarBody.querySelectorAll('.cal-day')).find(item => item.dataset.date === calendarSelectedKey);
+      if (button) button.focus({ preventScroll: true });
+    }
+
+    function shiftCalendarMonth(delta) {
+      ensureCalendarState();
+      const selected = parseDateKey(calendarSelectedKey) || new Date(calendarYear, calendarMonth, 1);
+      const day = selected.getDate();
+      const targetMonth = new Date(selected.getFullYear(), selected.getMonth() + delta, 1);
+      const dim = new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0).getDate();
+      calendarYear = targetMonth.getFullYear();
+      calendarMonth = targetMonth.getMonth();
+      calendarSelectedKey = dayKey(new Date(calendarYear, calendarMonth, Math.min(day, dim)));
+      renderCalendar();
+    }
+
+    function calendarDayData(key) {
+      const symptoms = entries
+        .filter(entry => dayKey(new Date(entry.timestamp.iso)) === key)
+        .sort((a, b) => Date.parse(a.timestamp.iso) - Date.parse(b.timestamp.iso));
+      const foods = foodEntries
+        .filter(entry => dayKey(new Date(entry.timestamp.iso)) === key)
+        .sort((a, b) => Date.parse(a.timestamp.iso) - Date.parse(b.timestamp.iso));
+      const period = episodesCoveringKey(key).sort((a, b) => a.startDate.localeCompare(b.startDate));
+      const estimate = computeCycleEstimate();
+      const predicted = estimate.nextKey === key && period.length === 0;
+      return { symptoms, foods, period, predicted };
+    }
+
+    function renderCalendarDayPanel() {
+      const key = calendarSelectedKey;
+      const date = parseDateKey(key);
+      if (!date) return;
+      els.calendarDayTitle.textContent = `${fmtDateLong.format(date)}${key === todayKey() ? ' · Today' : ''}`;
+      const data = calendarDayData(key);
+      const frag = document.createDocumentFragment();
+
+      if (data.predicted) {
+        frag.append(el('p', 'day-est-note', 'Estimated period start based on your average cycle. This is not a logged period.'));
+      }
+
+      if (data.period.length) {
+        const group = el('div', 'day-subgroup');
+        group.append(el('h4', 'day-section-title', 'Period'));
+        for (const episode of data.period) {
+          const item = el('div', 'day-item');
+          const main = el('div', 'day-item-main');
+          const head = el('div', 'day-item-head');
+          const dayIndex = daysBetweenKeys(episode.startDate, key) + 1;
+          if (episode.endDate) {
+            const total = daysBetweenKeys(episode.startDate, episode.endDate) + 1;
+            head.append(el('span', '', `Period · day ${dayIndex} of ${total}`));
+          } else {
+            head.append(el('span', '', `Period · ongoing (day ${dayIndex})`));
+          }
+          head.append(el('span', 'meta-chip' + (episode.flow === 'heavy' ? ' flow-heavy' : ''), `Flow: ${FLOW_LABELS[episode.flow]}`));
+          if (episode.cramps !== 'none') head.append(el('span', 'meta-chip', `Cramps: ${CRAMP_LABELS[episode.cramps]}`));
+          main.append(head);
+
+          const startText = fmtDate.format(parseDateKey(episode.startDate));
+          const endText = episode.endDate ? fmtDate.format(parseDateKey(episode.endDate)) : 'ongoing';
+          main.append(el('p', 'day-item-line', `Started ${startText} · ${episode.endDate ? `ended ${endText}` : 'not ended yet'}`));
+          if (episode.notes) main.append(el('p', 'day-item-notes', episode.notes));
+
+          const actions = el('div', 'day-item-actions');
+          const editBtn = el('button', 'icon-btn');
+          editBtn.type = 'button';
+          editBtn.dataset.editPeriod = episode.id;
+          editBtn.title = 'Edit period';
+          editBtn.setAttribute('aria-label', `Edit period starting ${startText}`);
+          editBtn.innerHTML = PENCIL_ICON;
+          actions.append(editBtn);
+          item.append(main, actions);
+          group.append(item);
+        }
+        frag.append(group);
+      }
+
+      if (data.symptoms.length) {
+        const group = el('div', 'day-subgroup');
+        group.append(el('h4', 'day-section-title', 'Symptoms'));
+        for (const entry of data.symptoms) {
+          const entryDate = new Date(entry.timestamp.iso);
+          const timeText = fmtTime.format(entryDate);
+          const item = el('div', 'day-item');
+          const main = el('div', 'day-item-main');
+          const head = el('div', 'day-item-head');
+          head.append(el('span', 'day-item-time', timeText), el('span', '', entry.symptom), severityBadgeNode(entry.intensity));
+          main.append(head);
+          main.append(el('p', 'day-item-line', entry.locations.map(location => location.label).join(', ')));
+          if (entry.notes) main.append(el('p', 'day-item-notes', entry.notes));
+
+          const actions = el('div', 'day-item-actions');
+          const del = el('button', 'icon-btn entry-delete');
+          del.type = 'button';
+          del.dataset.deleteSymptom = entry.id;
+          del.title = 'Delete symptom entry';
+          del.setAttribute('aria-label', `Delete ${entry.symptom} entry from ${fmtDate.format(date)} at ${timeText}`);
+          del.innerHTML = TRASH_ICON;
+          actions.append(del);
+          item.append(main, actions);
+          group.append(item);
+        }
+        frag.append(group);
+      }
+
+      if (data.foods.length) {
+        const group = el('div', 'day-subgroup');
+        group.append(el('h4', 'day-section-title', 'Food'));
+        for (const entry of data.foods) {
+          const entryDate = new Date(entry.timestamp.iso);
+          const timeText = fmtTime.format(entryDate);
+          const entryKey = dayKey(entryDate);
+          const item = el('div', 'day-item');
+          const main = el('div', 'day-item-main');
+          const head = el('div', 'day-item-head');
+          head.append(el('span', 'day-item-time', timeText), el('span', '', entry.foods.join(', ')));
+          if (entry.meal) head.append(el('span', 'meta-chip', MEAL_LABELS[entry.meal]));
+          main.append(head);
+
+          if (entry.reactions.length) {
+            const tags = el('div', 'day-item-tags');
+            tags.append(el('span', 'food-reaction-label', 'Reactions:'));
+            for (const reaction of entry.reactions) tags.append(el('span', 'reaction-tag', reaction));
+            if (entry.reactionIntensity) tags.append(severityBadgeNode(entry.reactionIntensity));
+            main.append(tags);
+          }
+          if (entry.onset) main.append(el('p', 'day-item-line', `Onset: ${ONSET_LABELS[entry.onset]}`));
+          const linked = linkedSymptomEntriesFor(entry);
+          if (linked.length) {
+            main.append(el('p', 'day-item-line', `Linked symptoms: ${linked.map(itemEntry => linkedEntryReference(itemEntry, entryKey)).join(' · ')}`));
+          }
+          if (entry.notes) main.append(el('p', 'day-item-notes', entry.notes));
+
+          const actions = el('div', 'day-item-actions');
+          const del = el('button', 'icon-btn');
+          del.type = 'button';
+          del.dataset.deleteFood = entry.id;
+          del.title = 'Delete food entry';
+          del.setAttribute('aria-label', `Delete food entry from ${fmtDate.format(date)} at ${timeText}`);
+          del.innerHTML = TRASH_ICON;
+          actions.append(del);
+          item.append(main, actions);
+          group.append(item);
+        }
+        frag.append(group);
+      }
+
+      if (!data.period.length && !data.symptoms.length && !data.foods.length && !data.predicted) {
+        frag.append(el('p', 'day-empty', 'No entries logged for this day.'));
+      }
+      els.calendarDayDetails.replaceChildren(frag);
+    }
+
+    function moveCalendarToDate(date) {
+      if (!date) return;
+      calendarYear = date.getFullYear();
+      calendarMonth = date.getMonth();
+      calendarSelectedKey = dayKey(date);
+      renderCalendar({ focusDay: true });
+    }
+
+    function handleCalendarKeydown(event) {
+      const button = event.target && typeof event.target.closest === 'function' ? event.target.closest('.cal-day') : null;
+      if (!button) return;
+      const current = parseDateKey(calendarSelectedKey);
+      if (!current) return;
+
+      let target = null;
+      switch (event.key) {
+        case 'ArrowLeft':
+          target = new Date(current.getFullYear(), current.getMonth(), current.getDate() - 1);
+          break;
+        case 'ArrowRight':
+          target = new Date(current.getFullYear(), current.getMonth(), current.getDate() + 1);
+          break;
+        case 'ArrowUp':
+          target = new Date(current.getFullYear(), current.getMonth(), current.getDate() - 7);
+          break;
+        case 'ArrowDown':
+          target = new Date(current.getFullYear(), current.getMonth(), current.getDate() + 7);
+          break;
+        case 'Home': {
+          const weekStart = getWeekStartDay();
+          const diff = (current.getDay() - weekStart + 7) % 7;
+          target = new Date(current.getFullYear(), current.getMonth(), current.getDate() - diff);
+          break;
+        }
+        case 'End': {
+          const weekStart = getWeekStartDay();
+          const diff = (current.getDay() - weekStart + 7) % 7;
+          target = new Date(current.getFullYear(), current.getMonth(), current.getDate() + (6 - diff));
+          break;
+        }
+        case 'PageUp':
+        case 'PageDown': {
+          const delta = event.key === 'PageUp' ? -1 : 1;
+          const targetMonth = new Date(current.getFullYear(), current.getMonth() + delta, 1);
+          const dim = new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0).getDate();
+          target = new Date(targetMonth.getFullYear(), targetMonth.getMonth(), Math.min(current.getDate(), dim));
+          break;
+        }
+        default:
+          return;
+      }
+      event.preventDefault();
+      moveCalendarToDate(target);
+    }
+
     /* ---------- Export / import ---------- */
 
     function triggerDownload(content, mimeType, filename) {
@@ -3038,21 +5801,57 @@
       return `soma-symptom-log-${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}.${extension}`;
     }
 
+    function hasAnyStoredData() {
+      return entries.length > 0 || periodEpisodes.length > 0 || foodEntries.length > 0 || customSymptoms.length > 0 || customFoods.length > 0;
+    }
+
+    function getSelectedDocxSections() {
+      return {
+        symptoms: els.docxIncludeSymptoms.checked,
+        cycle: els.docxIncludeCycle.checked,
+        food: els.docxIncludeFood.checked
+      };
+    }
+
+    function renderExportView() {
+      els.docxCountSymptoms.textContent = `${entries.length} ${plural(entries.length, 'entry', 'entries')}`;
+      els.docxCountCycle.textContent = `${periodEpisodes.length} ${plural(periodEpisodes.length, 'episode', 'episodes')}`;
+      els.docxCountFood.textContent = `${foodEntries.length} ${plural(foodEntries.length, 'entry', 'entries')}`;
+      const selected = getSelectedDocxSections();
+      const hasSelectedData =
+        (selected.symptoms && entries.length > 0) ||
+        (selected.cycle && periodEpisodes.length > 0) ||
+        (selected.food && foodEntries.length > 0);
+      els.exportDocxBtn.disabled = !hasSelectedData;
+      els.exportBtn.disabled = !hasAnyStoredData();
+      if (hasSelectedData) {
+        els.docxExportError.textContent = '';
+        els.docxExportError.hidden = true;
+      }
+    }
+
     function exportEntries() {
-      if (!entries.length) return;
+      if (!hasAnyStoredData()) return;
       const now = new Date();
       const payload = {
         app: 'Soma',
         format: 'soma-symptom-log',
-        version: 1,
+        version: 2,
         exportedAt: now.toISOString(),
         customSymptoms: customSymptoms.slice(),
-        entries
+        customFoods: customFoods.slice(),
+        entries,
+        periodEpisodes,
+        foodEntries
       };
       triggerDownload(JSON.stringify(payload, null, 2), 'application/json', exportFilename(now, 'json'));
 
-      const count = entries.length;
-      showToast(`Exported ${count} ${plural(count, 'entry', 'entries')} as JSON`, { icon: 'download' });
+      if (periodEpisodes.length || foodEntries.length || customFoods.length) {
+        showToast('Exported full backup as JSON', { icon: 'download' });
+      } else {
+        const count = entries.length;
+        showToast(count ? `Exported ${count} ${plural(count, 'entry', 'entries')} as JSON` : 'Exported backup as JSON', { icon: 'download' });
+      }
     }
 
     /* ---------- Word (.docx) report ---------- */
@@ -3294,10 +6093,34 @@
 </cp:coreProperties>`;
     }
 
-    function buildDocxDocument(groupBy, now = new Date()) {
-      const count = entries.length;
+    function normalizeDocxOptions(options) {
+      if (typeof options === 'string') {
+        return { sections: { symptoms: true, cycle: false, food: false }, symptomGroupBy: options };
+      }
+      const sections = options && options.sections ? options.sections : {};
+      return {
+        sections: {
+          symptoms: Boolean(sections.symptoms),
+          cycle: Boolean(sections.cycle),
+          food: Boolean(sections.food)
+        },
+        symptomGroupBy: options && options.symptomGroupBy === 'location' ? 'location' : 'chronological'
+      };
+    }
+
+    function buildDocxDocument(options, now = new Date()) {
+      const opts = normalizeDocxOptions(options);
+      const includeSymptoms = opts.sections.symptoms && entries.length > 0;
+      const includeCycle = opts.sections.cycle && periodEpisodes.length > 0;
+      const includeFood = opts.sections.food && foodEntries.length > 0;
+      const includedCount = [includeSymptoms, includeCycle, includeFood].filter(Boolean).length;
+      if (!includedCount) return '';
+
+      const byLocation = opts.symptomGroupBy === 'location';
+      const body = [];
+
       const oldestFirst = entries.slice().sort((a, b) => Date.parse(a.timestamp.iso) - Date.parse(b.timestamp.iso));
-      const total = entries.reduce((sum, entry) => sum + entry.intensity, 0);
+      const totalIntensity = entries.reduce((sum, entry) => sum + entry.intensity, 0);
       const locationCounts = new Map();
       for (const entry of entries) {
         for (const location of entry.locations) {
@@ -3313,24 +6136,7 @@
         }
       }
 
-      const firstDay = fmtDate.format(new Date(oldestFirst[0].timestamp.iso));
-      const lastDay = fmtDate.format(new Date(oldestFirst[count - 1].timestamp.iso));
-      const byLocation = groupBy === 'location';
-      const summary = [`Average intensity: ${(total / count).toFixed(1)} / 10`];
-      if (topCount > 1 || locationCounts.size === 1) {
-        summary.push(`Most logged location: ${topLabel} (${topCount} of ${count} ${plural(count, 'entry', 'entries')})`);
-      } else {
-        summary.push(`Locations logged: ${locationCounts.size}`);
-      }
-
-      const body = [];
-      body.push(docxParagraph('Symptom Log', 'Title'));
-      body.push(docxParagraph(`Prepared: ${fmtDateTime.format(now)}`, 'Meta'));
-      body.push(docxParagraph(`Entries: ${count} · Date range: ${firstDay === lastDay ? firstDay : `${firstDay} – ${lastDay}`}`, 'Meta'));
-      body.push(docxParagraph(summary.join(' · '), 'Meta'));
-      body.push(docxParagraph(`Organized by: ${byLocation ? 'Body location (A–Z)' : 'Chronological (oldest first)'}`, 'Meta'));
-
-      const addEntry = (entry, includeDate) => {
+      const addSymptomEntry = (entry, includeDate) => {
         const date = new Date(entry.timestamp.iso);
         const rows = [
           includeDate
@@ -3346,34 +6152,181 @@
         body.push(docxParagraph('', 'Spacer'));
       };
 
-      if (byLocation) {
-        // An entry with several locations appears in each matching section, with the full list in its Locations row.
-        const groups = new Map();
-        for (const entry of oldestFirst) {
-          for (const location of entry.locations) {
-            if (!groups.has(location.label)) groups.set(location.label, []);
-            groups.get(location.label).push(entry);
+      const addSymptomBody = () => {
+        if (byLocation) {
+          // An entry with several locations appears in each matching section, with the full list in its Locations row.
+          const groups = new Map();
+          for (const entry of oldestFirst) {
+            for (const location of entry.locations) {
+              if (!groups.has(location.label)) groups.set(location.label, []);
+              groups.get(location.label).push(entry);
+            }
+          }
+          const sortedGroups = Array.from(groups.entries()).sort((a, b) => a[0].localeCompare(b[0], locale, { sensitivity: 'base' }));
+          for (const [label, items] of sortedGroups) {
+            body.push(docxParagraph(`${label} — ${items.length} ${plural(items.length, 'entry', 'entries')}`, 'Heading1'));
+            for (const entry of items) addSymptomEntry(entry, true);
+          }
+        } else {
+          let lastKey = '';
+          for (const entry of oldestFirst) {
+            const date = new Date(entry.timestamp.iso);
+            const key = dayKey(date);
+            if (key !== lastKey) {
+              body.push(docxParagraph(fmtDateLong.format(date), 'Heading1'));
+              lastKey = key;
+            }
+            addSymptomEntry(entry, false);
           }
         }
-        const sortedGroups = Array.from(groups.entries()).sort((a, b) => a[0].localeCompare(b[0], locale, { sensitivity: 'base' }));
-        for (const [label, items] of sortedGroups) {
-          body.push(docxParagraph(`${label} — ${items.length} ${plural(items.length, 'entry', 'entries')}`, 'Heading1'));
-          for (const entry of items) addEntry(entry, true);
+      };
+
+      const symptomFirstDay = includeSymptoms ? fmtDate.format(new Date(oldestFirst[0].timestamp.iso)) : '';
+      const symptomLastDay = includeSymptoms ? fmtDate.format(new Date(oldestFirst[oldestFirst.length - 1].timestamp.iso)) : '';
+      const symptomSummary = includeSymptoms ? [`Average intensity: ${(totalIntensity / entries.length).toFixed(1)} / 10`] : [];
+      if (includeSymptoms) {
+        if (topCount > 1 || locationCounts.size === 1) {
+          symptomSummary.push(`Most logged location: ${topLabel} (${topCount} of ${entries.length} ${plural(entries.length, 'entry', 'entries')})`);
+        } else {
+          symptomSummary.push(`Locations logged: ${locationCounts.size}`);
         }
-      } else {
-        let lastKey = '';
-        for (const entry of oldestFirst) {
-          const date = new Date(entry.timestamp.iso);
-          const key = dayKey(date);
-          if (key !== lastKey) {
-            body.push(docxParagraph(fmtDateLong.format(date), 'Heading1'));
-            lastKey = key;
-          }
-          addEntry(entry, false);
+      }
+      const symptomOrderText = byLocation ? 'Body location (A–Z)' : 'Chronological (oldest first)';
+
+      const cycleEstimate = includeCycle ? computeCycleEstimate() : null;
+      const cycleAsc = cycleEstimate ? cycleEstimate.asc : [];
+      const cycleIntervalsById = new Map();
+      if (includeCycle) {
+        for (let i = 1; i < cycleAsc.length; i++) {
+          cycleIntervalsById.set(cycleAsc[i].id, daysBetweenKeys(cycleAsc[i - 1].startDate, cycleAsc[i].startDate));
         }
       }
 
-      body.push(docxParagraph(`End of log. ${count} ${plural(count, 'entry', 'entries')}.`, 'FooterNote'));
+      const foodOldest = includeFood
+        ? foodEntries.slice().sort((a, b) => Date.parse(a.timestamp.iso) - Date.parse(b.timestamp.iso))
+        : [];
+      const foodReactionCounts = new Map();
+      if (includeFood) {
+        for (const entry of foodEntries) {
+          for (const reaction of entry.reactions) {
+            foodReactionCounts.set(reaction, (foodReactionCounts.get(reaction) || 0) + 1);
+          }
+        }
+      }
+      let topReaction = '';
+      let topReactionCount = 0;
+      for (const [name, count] of foodReactionCounts) {
+        if (count > topReactionCount) {
+          topReaction = name;
+          topReactionCount = count;
+        }
+      }
+
+      if (includeSymptoms && includedCount === 1) {
+        // Preserve the original symptom-only report structure.
+        body.push(docxParagraph('Symptom Log', 'Title'));
+        body.push(docxParagraph(`Prepared: ${fmtDateTime.format(now)}`, 'Meta'));
+        body.push(docxParagraph(`Entries: ${entries.length} · Date range: ${symptomFirstDay === symptomLastDay ? symptomFirstDay : `${symptomFirstDay} – ${symptomLastDay}`}`, 'Meta'));
+        body.push(docxParagraph(symptomSummary.join(' · '), 'Meta'));
+        body.push(docxParagraph(`Organized by: ${symptomOrderText}`, 'Meta'));
+        addSymptomBody();
+        body.push(docxParagraph(`End of log. ${entries.length} ${plural(entries.length, 'entry', 'entries')}.`, 'FooterNote'));
+      } else {
+        body.push(docxParagraph('Health Log', 'Title'));
+        body.push(docxParagraph(`Prepared: ${fmtDateTime.format(now)}`, 'Meta'));
+        const sectionBits = [];
+        if (includeSymptoms) sectionBits.push(`Symptoms (${entries.length} ${plural(entries.length, 'entry', 'entries')})`);
+        if (includeCycle) sectionBits.push(`Cycle (${periodEpisodes.length} ${plural(periodEpisodes.length, 'episode', 'episodes')})`);
+        if (includeFood) sectionBits.push(`Food (${foodEntries.length} ${plural(foodEntries.length, 'entry', 'entries')})`);
+        body.push(docxParagraph(`Sections: ${sectionBits.join(' · ')}`, 'Meta'));
+
+        if (includeSymptoms) {
+          body.push(docxParagraph(
+            `Symptoms: ${entries.length} ${plural(entries.length, 'entry', 'entries')} · Date range: ${symptomFirstDay === symptomLastDay ? symptomFirstDay : `${symptomFirstDay} – ${symptomLastDay}`} · ${symptomSummary.join(' · ')}`,
+            'Meta'
+          ));
+          body.push(docxParagraph(`Symptom order: ${symptomOrderText}`, 'Meta'));
+        }
+        if (includeCycle) {
+          let cycleMeta = `Cycle: ${periodEpisodes.length} ${plural(periodEpisodes.length, 'episode', 'episodes')}`;
+          if (cycleEstimate.average !== null) {
+            cycleMeta += ` · Average cycle: ${cycleEstimate.average} days (last ${cycleEstimate.recent.length} ${plural(cycleEstimate.recent.length, 'cycle', 'cycles')}, range ${cycleEstimate.min}–${cycleEstimate.max} days)`;
+            cycleMeta += ` · Next estimate: ${fmtDate.format(parseDateKey(cycleEstimate.nextKey))} (estimate only)`;
+          } else {
+            cycleMeta += ' · Average cycle: not enough data for an estimate';
+          }
+          body.push(docxParagraph(cycleMeta, 'Meta'));
+        }
+        if (includeFood) {
+          let foodMeta = `Food: ${foodEntries.length} ${plural(foodEntries.length, 'entry', 'entries')}`;
+          foodMeta += topReactionCount > 0
+            ? ` · Most logged reaction: ${topReaction} (${topReactionCount} of ${foodEntries.length} ${plural(foodEntries.length, 'entry', 'entries')})`
+            : ' · No reactions logged';
+          body.push(docxParagraph(foodMeta, 'Meta'));
+        }
+
+        if (includeSymptoms) {
+          body.push(docxParagraph('Symptoms', 'Heading1'));
+          addSymptomBody();
+        }
+
+        if (includeCycle) {
+          body.push(docxParagraph('Cycle', 'Heading1'));
+          for (const episode of cycleAsc) {
+            const rows = [
+              { label: 'Start date', value: fmtDate.format(parseDateKey(episode.startDate)) },
+              { label: 'End date', value: episode.endDate ? fmtDate.format(parseDateKey(episode.endDate)) : 'Ongoing' },
+              { label: 'Duration', value: formatCycleDuration(episode).replace('Ongoing · ', '') }
+            ];
+            rows.push({ label: 'Flow', value: FLOW_LABELS[episode.flow] });
+            rows.push({ label: 'Cramps', value: CRAMP_LABELS[episode.cramps] });
+            const interval = cycleIntervalsById.get(episode.id);
+            if (interval !== undefined) {
+              rows.push({ label: 'Cycle interval', value: `${interval} ${plural(interval, 'day', 'days')} since previous start${interval < 15 || interval > 60 ? ' (not used in estimate)' : ''}` });
+            }
+            if (episode.notes && episode.notes.trim()) rows.push({ label: 'Notes', value: episode.notes.trim() });
+            body.push(docxEntryTable(rows));
+            body.push(docxParagraph('', 'Spacer'));
+          }
+        }
+
+        if (includeFood) {
+          body.push(docxParagraph('Food', 'Heading1'));
+          const symptomById = new Map(entries.map(entry => [entry.id, entry]));
+          for (const entry of foodOldest) {
+            const date = new Date(entry.timestamp.iso);
+            const rows = [
+              { label: 'Date & time', value: `${fmtDate.format(date)} · ${fmtTime.format(date)}` }
+            ];
+            if (entry.meal) rows.push({ label: 'Meal', value: MEAL_LABELS[entry.meal] });
+            rows.push({ label: 'Foods', value: entry.foods.join(', ') });
+            if (entry.reactions.length) rows.push({ label: 'Reactions', value: entry.reactions.join(', ') });
+            if (entry.reactions.length && entry.reactionIntensity) {
+              const info = severityInfo(entry.reactionIntensity);
+              rows.push({ label: 'Reaction intensity', value: `${info.value}/10 (${info.label})` });
+            }
+            if (entry.onset) rows.push({ label: 'Onset', value: ONSET_LABELS[entry.onset] });
+            const linked = entry.linkedSymptomIds.map(id => symptomById.get(id)).filter(Boolean);
+            if (linked.length) {
+              const refs = linked.map(item => {
+                const itemDate = new Date(item.timestamp.iso);
+                return `${fmtDate.format(itemDate)} ${fmtTime.format(itemDate)} — ${item.symptom} (${item.intensity}/10)`;
+              });
+              rows.push({ label: 'Linked symptoms', value: refs.join('; ') });
+            }
+            if (entry.notes && entry.notes.trim()) rows.push({ label: 'Notes', value: entry.notes.trim() });
+            body.push(docxEntryTable(rows));
+            body.push(docxParagraph('', 'Spacer'));
+          }
+        }
+
+        const footerBits = [];
+        if (includeSymptoms) footerBits.push(`${entries.length} ${plural(entries.length, 'entry', 'entries')}`);
+        if (includeCycle) footerBits.push(`${periodEpisodes.length} ${plural(periodEpisodes.length, 'episode', 'episodes')}`);
+        if (includeFood) footerBits.push(`${foodEntries.length} food ${plural(foodEntries.length, 'entry', 'entries')}`);
+        body.push(docxParagraph(`End of log. ${footerBits.join(' · ')}.`, 'FooterNote'));
+      }
+
       body.push(docxParagraph('Generated from entries stored in the user\'s browser. This is a personal record, not a medical assessment.', 'FooterText'));
       body.push('<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1080" w:right="1080" w:bottom="1080" w:left="1080" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>');
 
@@ -3467,11 +6420,11 @@
       return new Blob([...localParts, ...centralParts, end], { type: mimeType });
     }
 
-    function buildDocxBlob(groupBy, now = new Date()) {
+    function buildDocxBlob(options, now = new Date()) {
       const files = [
         { name: '[Content_Types].xml', content: DOCX_CONTENT_TYPES_XML },
         { name: '_rels/.rels', content: DOCX_ROOT_RELS_XML },
-        { name: 'word/document.xml', content: buildDocxDocument(groupBy, now) },
+        { name: 'word/document.xml', content: buildDocxDocument(options, now) },
         { name: 'word/styles.xml', content: DOCX_STYLES_XML },
         { name: 'word/settings.xml', content: DOCX_SETTINGS_XML },
         { name: 'word/_rels/document.xml.rels', content: DOCX_DOCUMENT_RELS_XML },
@@ -3482,12 +6435,69 @@
     }
 
     function exportDocxReport() {
-      if (!entries.length) return;
+      const selected = getSelectedDocxSections();
+      const sections = {
+        symptoms: selected.symptoms && entries.length > 0,
+        cycle: selected.cycle && periodEpisodes.length > 0,
+        food: selected.food && foodEntries.length > 0
+      };
+      if (!sections.symptoms && !sections.cycle && !sections.food) {
+        els.docxExportError.textContent = (selected.symptoms || selected.cycle || selected.food)
+          ? 'The selected sections don’t have any entries yet.'
+          : 'Choose at least one section to include.';
+        els.docxExportError.hidden = false;
+        return;
+      }
+
       const now = new Date();
-      const groupBy = els.reportGroup.value === 'location' ? 'location' : 'chronological';
-      triggerDownload(buildDocxBlob(groupBy, now), DOCX_MIME, exportFilename(now, 'docx'));
-      const count = entries.length;
-      showToast(`Exported ${count} ${plural(count, 'entry', 'entries')} as a Word document`, { icon: 'download' });
+      const symptomGroupBy = els.reportGroup.value === 'location' ? 'location' : 'chronological';
+      triggerDownload(buildDocxBlob({ sections, symptomGroupBy }, now), DOCX_MIME, exportFilename(now, 'docx'));
+
+      const bits = [];
+      if (sections.symptoms) bits.push(`${entries.length} ${plural(entries.length, 'entry', 'entries')}`);
+      if (sections.cycle) bits.push(`${periodEpisodes.length} ${plural(periodEpisodes.length, 'cycle episode', 'cycle episodes')}`);
+      if (sections.food) bits.push(`${foodEntries.length} food ${plural(foodEntries.length, 'entry', 'entries')}`);
+      showToast(`Exported ${bits.join(' · ')} as a Word document`, { icon: 'download' });
+    }
+
+    function commitImportedData(next) {
+      const sorted = {
+        entries: next.entries.slice().sort(sortNewestFirst),
+        customSymptoms: next.customSymptoms.slice(),
+        periodEpisodes: next.periodEpisodes.slice().sort(sortPeriodsNewestFirst),
+        foodEntries: next.foodEntries.slice().sort(sortFoodNewestFirst),
+        customFoods: next.customFoods.slice()
+      };
+
+      if (storageOK) {
+        const payloads = [
+          [STORAGE_KEY, { version: 1, entries: sorted.entries }],
+          [SYMPTOM_KEY, { version: 1, custom: sorted.customSymptoms }],
+          [PERIOD_KEY, { version: 1, episodes: sorted.periodEpisodes }],
+          [FOOD_KEY, { version: 1, entries: sorted.foodEntries }],
+          [FOOD_LIBRARY_KEY, { version: 1, custom: sorted.customFoods }]
+        ];
+        const backups = payloads.map(([key]) => [key, window.localStorage.getItem(key)]);
+        try {
+          for (const [key, value] of payloads) window.localStorage.setItem(key, JSON.stringify(value));
+        } catch (err) {
+          for (const [key, raw] of backups) {
+            try {
+              if (raw === null) window.localStorage.removeItem(key);
+              else window.localStorage.setItem(key, raw);
+            } catch (restoreErr) { /* storage is unavailable */ }
+          }
+          showToast('Could not import — browser storage is full or blocked.', { icon: 'alert', duration: 6000 });
+          return false;
+        }
+      }
+
+      entries = sorted.entries;
+      customSymptoms = sorted.customSymptoms;
+      periodEpisodes = sorted.periodEpisodes;
+      foodEntries = sorted.foodEntries;
+      customFoods = sorted.customFoods;
+      return true;
     }
 
     async function importFile(file) {
@@ -3513,44 +6523,88 @@
         return;
       }
 
-      const list = Array.isArray(parsed) ? parsed : parsed && Array.isArray(parsed.entries) ? parsed.entries : null;
-      if (!list) {
+      let obj = null;
+      let rawSymptomList = null;
+      if (Array.isArray(parsed)) {
+        rawSymptomList = parsed;
+      } else if (parsed && typeof parsed === 'object') {
+        obj = parsed;
+        const hasSectionArray = Array.isArray(parsed.entries) || Array.isArray(parsed.periodEpisodes) || Array.isArray(parsed.foodEntries);
+        if (!hasSectionArray) {
+          showToast('That file doesn’t look like a Soma log export.', { icon: 'alert' });
+          return;
+        }
+        rawSymptomList = Array.isArray(parsed.entries) ? parsed.entries : [];
+      } else {
         showToast('That file doesn’t look like a Soma log export.', { icon: 'alert' });
         return;
       }
 
-      const existingIds = new Set(entries.map(entry => entry.id));
-      const importedIds = new Set();
-      const incoming = [];
-      const importedNames = [];
+      const rawPeriodList = obj && Array.isArray(obj.periodEpisodes) ? obj.periodEpisodes : [];
+      const rawFoodList = obj && Array.isArray(obj.foodEntries) ? obj.foodEntries : [];
       let skipped = 0;
 
-      if (parsed && !Array.isArray(parsed) && Array.isArray(parsed.customSymptoms)) {
-        for (const name of parsed.customSymptoms) {
+      // Merge symptom entries.
+      const existingIds = new Set(entries.map(entry => entry.id));
+      const incomingIds = new Set();
+      const incomingEntries = [];
+      const importedNames = [];
+      if (obj && Array.isArray(obj.customSymptoms)) {
+        for (const name of obj.customSymptoms) {
           if (typeof name === 'string') importedNames.push(name);
         }
       }
-
-      for (const raw of list) {
+      for (const raw of rawSymptomList) {
         const norm = normalizeEntry(raw);
-        if (!norm) {
-          skipped += 1;
-          continue;
-        }
-        if (existingIds.has(norm.id)) {
-          skipped += 1;
-          continue;
-        }
-        if (importedIds.has(norm.id)) norm.id = uid();
-        importedIds.add(norm.id);
-        incoming.push(norm);
+        if (!norm) { skipped += 1; continue; }
+        if (existingIds.has(norm.id)) { skipped += 1; continue; }
+        if (incomingIds.has(norm.id)) norm.id = uid();
+        incomingIds.add(norm.id);
+        incomingEntries.push(norm);
         importedNames.push(norm.symptom);
       }
 
-      if (!incoming.length) {
+      // Merge period episodes.
+      const existingPeriodIds = new Set(periodEpisodes.map(episode => episode.id));
+      const incomingPeriodIds = new Set();
+      const incomingPeriods = [];
+      for (const raw of rawPeriodList) {
+        const norm = normalizePeriod(raw);
+        if (!norm) { skipped += 1; continue; }
+        if (existingPeriodIds.has(norm.id)) { skipped += 1; continue; }
+        if (incomingPeriodIds.has(norm.id)) norm.id = uid();
+        incomingPeriodIds.add(norm.id);
+        incomingPeriods.push(norm);
+      }
+
+      // Merge food entries. Links to symptom entries not present after the merge are dropped.
+      const existingFoodIds = new Set(foodEntries.map(entry => entry.id));
+      const incomingFoodIds = new Set();
+      const incomingFoods = [];
+      for (const raw of rawFoodList) {
+        const norm = normalizeFoodEntry(raw);
+        if (!norm) { skipped += 1; continue; }
+        if (existingFoodIds.has(norm.id)) { skipped += 1; continue; }
+        if (incomingFoodIds.has(norm.id)) norm.id = uid();
+        incomingFoodIds.add(norm.id);
+        incomingFoods.push(norm);
+      }
+      const finalEntryIds = new Set([...entries.map(entry => entry.id), ...incomingEntries.map(entry => entry.id)]);
+      for (const food of incomingFoods) {
+        food.linkedSymptomIds = food.linkedSymptomIds.filter(id => finalEntryIds.has(id));
+        for (const reaction of food.reactions) importedNames.push(reaction);
+      }
+
+      const importedFoodNames = obj && Array.isArray(obj.customFoods) ? obj.customFoods : [];
+      const nextCustom = sanitizeCustomList([...customSymptoms, ...importedNames]);
+      const nextFoods = sanitizeFoodList([...customFoods, ...importedFoodNames, ...incomingFoods.flatMap(entry => entry.foods)]);
+      const totalIncoming = incomingEntries.length + incomingPeriods.length + incomingFoods.length;
+      const listsChanged = nextCustom.length !== customSymptoms.length || nextFoods.length !== customFoods.length;
+
+      if (!totalIncoming && !listsChanged) {
         showToast(
           skipped
-            ? 'Nothing new to import — those entries are already here or weren’t valid.'
+            ? 'Nothing new to import — those items are already here or weren’t valid.'
             : 'No entries were found in that file.',
           { icon: 'alert', duration: 5200 }
         );
@@ -3558,20 +6612,30 @@
       }
 
       lastDeleted = null;
-      if (!commit([...entries, ...incoming])) return;
+      const next = {
+        entries: [...entries, ...incomingEntries],
+        customSymptoms: nextCustom,
+        periodEpisodes: [...periodEpisodes, ...incomingPeriods],
+        foodEntries: [...foodEntries, ...incomingFoods],
+        customFoods: nextFoods
+      };
+      if (!commitImportedData(next)) return;
+
       freshId = null;
-
-      // Keep any non-preset symptom names from the file available in the picker.
-      const nextCustom = sanitizeCustomList([...customSymptoms, ...importedNames]);
-      if (nextCustom.length !== customSymptoms.length) {
-        writeCustomSymptoms(nextCustom, { silent: true });
-        customSymptoms = nextCustom;
-        renderSymptomChips();
-      }
-
+      freshCycleId = null;
+      freshFoodId = null;
+      selectedLinkedSymptomIds = [];
+      renderSymptomChips();
+      syncSymptomSelection();
+      renderReactionChips();
+      syncReactionSelection();
       renderAll();
 
-      let msg = `Imported ${incoming.length} ${plural(incoming.length, 'entry', 'entries')}`;
+      const bits = [];
+      if (incomingEntries.length) bits.push(`${incomingEntries.length} symptom ${plural(incomingEntries.length, 'entry', 'entries')}`);
+      if (incomingPeriods.length) bits.push(`${incomingPeriods.length} ${plural(incomingPeriods.length, 'period', 'periods')}`);
+      if (incomingFoods.length) bits.push(`${incomingFoods.length} food ${plural(incomingFoods.length, 'entry', 'entries')}`);
+      let msg = bits.length ? `Imported ${bits.join(' · ')}` : 'Imported custom lists';
       if (skipped) msg += ` · skipped ${skipped} ${plural(skipped, 'item', 'items')}`;
       showToast(msg, { icon: 'upload', duration: 5200 });
     }
@@ -3580,8 +6644,80 @@
 
     function updateNow() {
       const now = new Date();
-      els.nowLabel.textContent = `${fmtNowDate.format(now)} · ${fmtTime.format(now)}`;
+      const text = `${fmtNowDate.format(now)} · ${fmtTime.format(now)}`;
+      els.nowLabel.textContent = text;
       els.nowLabel.dateTime = now.toISOString();
+      els.foodNowLabel.textContent = text;
+      els.foodNowLabel.dateTime = now.toISOString();
+
+      const today = todayKey();
+      els.symptomDate.max = today;
+      els.foodDate.max = today;
+      els.cycleStart.max = today;
+      els.cycleEnd.max = today;
+
+      if (!symptomWhenTouched) writeDateTimeInputs(els.symptomDate, els.symptomTime, now);
+      if (!foodWhenTouched) {
+        const previousDate = els.foodDate.value;
+        writeDateTimeInputs(els.foodDate, els.foodTime, now);
+        if (previousDate !== els.foodDate.value) renderFoodLinkOptions();
+      }
+    }
+
+    function parseRouteHash() {
+      const raw = window.location.hash.replace(/^#/, '');
+      if (!raw || raw === 'top') return { route: 'symptoms', params: new URLSearchParams() };
+      const parts = raw.split('?');
+      const route = ROUTES.includes(parts[0]) ? parts[0] : 'symptoms';
+      return { route, params: new URLSearchParams(parts.slice(1).join('?')) };
+    }
+
+    function navigate(route, params = {}) {
+      const target = ROUTES.includes(route) ? route : 'symptoms';
+      const query = new URLSearchParams();
+      for (const [key, value] of Object.entries(params)) {
+        if (value !== undefined && value !== null && value !== '') query.set(key, value);
+      }
+      const hash = `#${target}${query.toString() ? `?${query.toString()}` : ''}`;
+      if (window.location.hash === hash) handleRoute();
+      else window.location.hash = hash;
+    }
+
+    function handleRoute(options = {}) {
+      const { route, params } = parseRouteHash();
+      const view = document.querySelector(`.view[data-view="${route}"]`);
+      if (!view) return;
+
+      document.querySelectorAll('.view').forEach(item => { item.hidden = item !== view; });
+      document.querySelectorAll('.nav-link').forEach(link => {
+        const active = link.dataset.route === route;
+        link.classList.toggle('is-active', active);
+        if (active) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      });
+      document.title = ROUTE_TITLES[route] || ROUTE_TITLES.symptoms;
+
+      const dateParam = normalizeDateKey(params.get('date'));
+      if (dateParam) {
+        if (route === 'symptoms') {
+          resetForm();
+          prefillSymptomDate(dateParam);
+        } else if (route === 'food') {
+          resetFoodForm();
+          prefillFoodDate(dateParam);
+        } else if (route === 'cycle') {
+          resetCycleForm(dateParam);
+        }
+      }
+
+      activeRoute = route;
+      ensureCalendarState();
+      if (route === 'calendar') renderCalendar();
+
+      if (!options.initial) {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        if (options.focus !== false) view.focus({ preventScroll: true });
+      }
     }
 
     function setStorageBlockedUI() {
@@ -3677,6 +6813,16 @@
         }
       });
 
+      els.symptomDate.addEventListener('input', () => {
+        symptomWhenTouched = true;
+        clearWhenError(els.symptomDate, els.symptomTime, els.symptomWhenError);
+      });
+      els.symptomTime.addEventListener('input', () => {
+        symptomWhenTouched = true;
+        clearWhenError(els.symptomDate, els.symptomTime, els.symptomWhenError);
+      });
+      els.symptomNowBtn.addEventListener('click', setSymptomWhenNow);
+
       els.location.addEventListener('change', () => {
         const id = els.location.value;
         if (id) addLocation(id);
@@ -3693,7 +6839,6 @@
       });
 
       els.intensity.addEventListener('input', syncIntensity);
-
       els.notes.addEventListener('input', updateNotesCount);
 
       // Front / back toggle
@@ -3753,21 +6898,235 @@
         clearLocations({ focusSelect: true });
       });
 
-      // Log actions (event delegation for rebuilt entries)
+      // Symptom log delete buttons
       els.entries.addEventListener('click', event => {
         const target = event.target;
         if (!target || typeof target.closest !== 'function') return;
         const button = target.closest('.entry-delete');
         if (!button || !els.entries.contains(button)) return;
-        const id = button.dataset.id;
         const all = Array.from(els.entries.querySelectorAll('.entry-delete'));
-        handleDelete(id, all.indexOf(button));
+        handleDelete(button.dataset.id, all.indexOf(button));
       });
 
+      // Cycle form and history
+      els.cycleForm.addEventListener('submit', handleCycleSubmit);
+      els.cycleForm.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+          event.preventDefault();
+          if (typeof els.cycleForm.requestSubmit === 'function') els.cycleForm.requestSubmit();
+        }
+      });
+      els.cycleStart.addEventListener('input', () => {
+        setFieldError(els.cycleStart, '');
+        els.cycleFormError.hidden = true;
+      });
+      els.cycleEnd.addEventListener('input', () => {
+        setFieldError(els.cycleEnd, '');
+        els.cycleFormError.hidden = true;
+      });
+      els.cycleNotes.addEventListener('input', updateCycleNotesCount);
+      els.cycleCancelEdit.addEventListener('click', () => {
+        resetCycleForm();
+        els.cycleStart.focus({ preventScroll: true });
+      });
+      els.cycleEntries.addEventListener('click', event => {
+        const target = event.target;
+        if (!target || typeof target.closest !== 'function') return;
+        const editButton = target.closest('.cycle-edit-btn');
+        if (editButton) {
+          startCycleEdit(editButton.dataset.editId);
+          return;
+        }
+        const deleteButton = target.closest('.cycle-delete-btn');
+        if (deleteButton) handleCycleDelete(deleteButton.dataset.deleteId);
+      });
+
+      // Food form: foods, date/time, reactions, links, notes, history
+      els.foodForm.addEventListener('submit', handleFoodSubmit);
+      els.foodForm.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+          event.preventDefault();
+          if (typeof els.foodForm.requestSubmit === 'function') els.foodForm.requestSubmit();
+        }
+      });
+
+      els.foodPicker.addEventListener('click', event => {
+        const target = event.target;
+        if (!target || typeof target.closest !== 'function') return;
+        const removeButton = target.closest('.chip-remove');
+        if (removeButton && els.foodPicker.contains(removeButton)) {
+          deleteCustomFood(removeButton.dataset.removeFood);
+          return;
+        }
+        const chip = target.closest('.chip[data-food]');
+        if (!chip || !els.foodPicker.contains(chip)) return;
+        const name = chip.dataset.food;
+        if (selectedFoods.includes(name)) {
+          selectedFoods = selectedFoods.filter(food => food !== name);
+          els.foodStatus.textContent = `${name} removed from this entry.`;
+        } else {
+          if (selectedFoods.length >= MAX_FOODS_PER_ENTRY) {
+            setFieldError(els.newFood, `You can add up to ${MAX_FOODS_PER_ENTRY} foods to one entry.`);
+            els.newFood.focus({ preventScroll: true });
+            return;
+          }
+          selectedFoods.push(name);
+          els.foodStatus.textContent = `${name} selected.`;
+        }
+        setFieldError(els.newFood, '');
+        renderFoodChips();
+        syncFoodSelection();
+      });
+
+      els.addFoodBtn.addEventListener('click', addFoodFromInput);
+      els.newFood.addEventListener('input', () => {
+        if (els.newFood.value.trim()) setFieldError(els.newFood, '');
+      });
+      els.newFood.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.metaKey && !event.ctrlKey && !event.altKey && !event.isComposing) {
+          event.preventDefault();
+          addFoodFromInput();
+        }
+      });
+
+      els.foodMeal.addEventListener('change', () => syncSelectEmpty(els.foodMeal));
+      els.foodOnset.addEventListener('change', () => syncSelectEmpty(els.foodOnset));
+
+      els.foodDate.addEventListener('input', () => {
+        foodWhenTouched = true;
+        clearWhenError(els.foodDate, els.foodTime, els.foodWhenError);
+        renderFoodLinkOptions();
+      });
+      els.foodTime.addEventListener('input', () => {
+        foodWhenTouched = true;
+        clearWhenError(els.foodDate, els.foodTime, els.foodWhenError);
+      });
+      els.foodNowBtn.addEventListener('click', setFoodWhenNow);
+
+      els.reactionPicker.addEventListener('click', event => {
+        const target = event.target;
+        if (!target || typeof target.closest !== 'function') return;
+        const chip = target.closest('.chip[data-reaction]');
+        if (!chip || !els.reactionPicker.contains(chip)) return;
+        const name = chip.dataset.reaction;
+        if (selectedReactions.includes(name)) {
+          selectedReactions = selectedReactions.filter(item => item !== name);
+          els.reactionStatus.textContent = `${name} removed from reactions.`;
+        } else {
+          if (selectedReactions.length >= MAX_REACTIONS_PER_ENTRY) {
+            setFieldError(els.newReaction, `You can select up to ${MAX_REACTIONS_PER_ENTRY} reactions for one entry.`);
+            els.newReaction.focus({ preventScroll: true });
+            return;
+          }
+          selectedReactions.push(name);
+          els.reactionStatus.textContent = `${name} selected as a reaction.`;
+        }
+        setFieldError(els.newReaction, '');
+        syncReactionSelection();
+        updateReactionIntensityState();
+      });
+
+      els.addReactionBtn.addEventListener('click', addReactionFromInput);
+      els.newReaction.addEventListener('input', () => {
+        if (els.newReaction.value.trim()) setFieldError(els.newReaction, '');
+      });
+      els.newReaction.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.metaKey && !event.ctrlKey && !event.altKey && !event.isComposing) {
+          event.preventDefault();
+          addReactionFromInput();
+        }
+      });
+
+      els.foodIntensity.addEventListener('input', syncFoodReactionIntensity);
+      els.foodNotes.addEventListener('input', updateFoodNotesCount);
+      els.foodLinkList.addEventListener('change', event => {
+        const target = event.target;
+        if (!target || target.type !== 'checkbox') return;
+        const id = target.value;
+        if (target.checked) {
+          if (!selectedLinkedSymptomIds.includes(id)) selectedLinkedSymptomIds.push(id);
+        } else {
+          selectedLinkedSymptomIds = selectedLinkedSymptomIds.filter(item => item !== id);
+        }
+      });
+
+      els.foodEntries.addEventListener('click', event => {
+        const target = event.target;
+        if (!target || typeof target.closest !== 'function') return;
+        const button = target.closest('.food-delete-btn');
+        if (!button || !els.foodEntries.contains(button)) return;
+        const all = Array.from(els.foodEntries.querySelectorAll('.food-delete-btn'));
+        handleFoodDelete(button.dataset.id, all.indexOf(button));
+      });
+
+      // Calendar
+      els.calPrev.addEventListener('click', () => shiftCalendarMonth(-1));
+      els.calNext.addEventListener('click', () => shiftCalendarMonth(1));
+      els.calToday.addEventListener('click', () => {
+        const now = new Date();
+        calendarYear = now.getFullYear();
+        calendarMonth = now.getMonth();
+        calendarSelectedKey = dayKey(now);
+        renderCalendar();
+      });
+      els.calendarBody.addEventListener('click', event => {
+        const target = event.target;
+        if (!target || typeof target.closest !== 'function') return;
+        const button = target.closest('.cal-day');
+        if (!button || !els.calendarBody.contains(button)) return;
+        const date = parseDateKey(button.dataset.date);
+        if (!date) return;
+        calendarYear = date.getFullYear();
+        calendarMonth = date.getMonth();
+        calendarSelectedKey = button.dataset.date;
+        renderCalendar({ focusDay: true });
+      });
+      els.calendarBody.addEventListener('keydown', handleCalendarKeydown);
+      els.calendarDayDetails.addEventListener('click', event => {
+        const target = event.target;
+        if (!target || typeof target.closest !== 'function') return;
+        const editButton = target.closest('[data-edit-period]');
+        if (editButton) {
+          if (startCycleEdit(editButton.dataset.editPeriod)) navigate('cycle');
+          return;
+        }
+        const deleteSymptom = target.closest('[data-delete-symptom]');
+        if (deleteSymptom) {
+          const id = deleteSymptom.dataset.deleteSymptom;
+          handleDelete(id, entries.findIndex(entry => entry.id === id), { source: 'calendar' });
+          return;
+        }
+        const deleteFood = target.closest('[data-delete-food]');
+        if (deleteFood) {
+          const id = deleteFood.dataset.deleteFood;
+          handleFoodDelete(id, foodEntries.findIndex(entry => entry.id === id), { source: 'calendar' });
+        }
+      });
+      els.calAddSymptom.addEventListener('click', () => {
+        ensureCalendarState();
+        navigate('symptoms', { date: calendarSelectedKey });
+      });
+      els.calAddPeriod.addEventListener('click', () => {
+        ensureCalendarState();
+        navigate('cycle', { date: calendarSelectedKey });
+      });
+      els.calAddFood.addEventListener('click', () => {
+        ensureCalendarState();
+        navigate('food', { date: calendarSelectedKey });
+      });
+
+      // Export view
       els.aboutToggle.addEventListener('click', () => {
         setAboutOpen(els.aboutPanel.hidden);
       });
 
+      [els.docxIncludeSymptoms, els.docxIncludeCycle, els.docxIncludeFood].forEach(checkbox => {
+        checkbox.addEventListener('change', () => {
+          els.docxExportError.textContent = '';
+          els.docxExportError.hidden = true;
+          renderExportView();
+        });
+      });
       els.exportDocxBtn.addEventListener('click', exportDocxReport);
       els.exportBtn.addEventListener('click', exportEntries);
       els.importBtn.addEventListener('click', () => els.importInput.click());
@@ -3792,18 +7151,28 @@
       });
 
       // Keep other open tabs in sync
+      const syncedKeys = new Set([STORAGE_KEY, SYMPTOM_KEY, PERIOD_KEY, FOOD_KEY, FOOD_LIBRARY_KEY]);
       window.addEventListener('storage', event => {
-        if (event.key !== null && event.key !== STORAGE_KEY && event.key !== SYMPTOM_KEY) return;
+        if (event.key !== null && !syncedKeys.has(event.key)) return;
         if (!storageOK) return;
         entries = readStore();
         customSymptoms = readCustomSymptoms();
+        periodEpisodes = readPeriods();
+        foodEntries = readFoodEntries();
+        customFoods = readFoodLibrary();
         if (selectedSymptom && !findExistingSymptom(selectedSymptom)) selectedSymptom = '';
+        if (editingPeriodId && !periodEpisodes.some(episode => episode.id === editingPeriodId)) resetCycleForm();
         lastDeleted = null;
         freshId = null;
+        freshCycleId = null;
+        freshFoodId = null;
         if (els.clearDialog.open) els.clearDialog.close();
         renderSymptomChips();
+        syncSymptomSelection();
         renderAll();
       });
+
+      window.addEventListener('hashchange', () => handleRoute());
     }
 
     /* ---------- Init ---------- */
@@ -3820,6 +7189,9 @@
       if (!storageOK) setStorageBlockedUI();
       entries = readStore();
       customSymptoms = readCustomSymptoms();
+      periodEpisodes = readPeriods();
+      foodEntries = readFoodEntries();
+      customFoods = readFoodLibrary();
 
       updateNow();
       setInterval(updateNow, 30000);
@@ -3831,8 +7203,19 @@
       renderSymptomChips();
       applyView('front');
       syncLocationsUI();
+      setSymptomWhenNow();
+
+      updateCycleNotesCount();
+      resetCycleForm();
+
+      syncFoodReactionIntensity();
+      updateFoodNotesCount();
+      resetFoodForm();
+
+      ensureCalendarState();
       initAbout();
       renderAll();
+      handleRoute({ initial: true });
     }
 
     init();
