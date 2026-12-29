@@ -867,6 +867,35 @@
       resize: vertical;
     }
 
+    .input-suffix-wrap { position: relative; }
+    .input-suffix-wrap .control { padding-right: 46px; }
+    .input-suffix {
+      position: absolute;
+      top: 50%;
+      right: 14px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 650;
+      line-height: 1;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+    .input-suffix-wrap input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+    .input-suffix-wrap input[type="number"]::-webkit-inner-spin-button,
+    .input-suffix-wrap input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .medication-detail {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+    .medication-detail strong { color: var(--ink-soft); font-weight: 650; }
+
     .form-actions {
       display: flex;
       align-items: center;
@@ -1705,6 +1734,7 @@
     .cal-mark.s { background: #DCE8F7; color: #1E3F78; }
     .cal-mark.p { background: #FBE3E1; color: #9E2522; }
     .cal-mark.f { background: #DDF1E8; color: #1F5A49; }
+    .cal-mark.m { background: #F3EAD9; color: #5E4518; }
     .cal-mark.est {
       min-width: 24px;
       border: 1px dashed #9E2522;
@@ -2065,6 +2095,7 @@
       <a class="nav-link" href="#symptoms" data-route="symptoms">Symptoms</a>
       <a class="nav-link" href="#cycle" data-route="cycle">Cycle</a>
       <a class="nav-link" href="#food" data-route="food">Food</a>
+      <a class="nav-link" href="#medications" data-route="medications">Medications</a>
       <a class="nav-link" href="#calendar" data-route="calendar">Calendar</a>
       <a class="nav-link" href="#export" data-route="export">Export</a>
     </div>
@@ -2086,15 +2117,15 @@
       <div class="about-head">
         <h2 class="about-title" id="about-title">About this log</h2>
       </div>
-      <p class="about-intro">Use this log to record symptoms, period episodes, and food reactions, and to review them by date. Entries can be backdated, and a Word document (.docx) export is available for doctor visits.</p>
+      <p class="about-intro">Use this log to record symptoms, period episodes, food reactions, and medications, and to review them by date. Entries can be backdated, and a Word document (.docx) export is available for doctor visits.</p>
       <div class="about-grid">
         <div class="about-item">
           <h3>Saved in this browser</h3>
-          <p>Symptoms, periods, food entries, and your custom lists stay in this browser’s storage. Nothing is uploaded.</p>
+          <p>Symptoms, periods, food entries, medications, and your custom lists stay in this browser’s storage. Nothing is uploaded.</p>
         </div>
         <div class="about-item">
           <h3>Backups and sharing</h3>
-          <p>Export JSON for a full backup. Export DOCX to choose symptom, cycle, or food sections, ordered chronologically or by body location.</p>
+          <p>Export JSON for a full backup. Export DOCX to choose symptom, cycle, food, or medication sections, ordered chronologically or by body location.</p>
         </div>
         <div class="about-item">
           <h3>Not medical advice</h3>
@@ -2696,6 +2727,88 @@
       </section>
     </section>
 
+    <!-- ================= Medications ================= -->
+    <section class="view" id="view-medications" data-view="medications" tabindex="-1" aria-label="Medication tracker" hidden>
+      <div class="page-head">
+        <h2 class="page-title">Medications</h2>
+        <p class="page-sub">Log medications, when you took them, how long you expect them to last, and the dose in milligrams.</p>
+      </div>
+
+      <section class="composer" aria-labelledby="medication-form-title">
+        <div class="composer-head">
+          <h3 class="composer-title" id="medication-form-title">Log medication</h3>
+          <div class="now-chip" title="Current time. Use Time taken to backdate an entry.">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>Now&nbsp;·&nbsp;<time id="medication-now-label">—</time></span>
+          </div>
+        </div>
+        <form id="medication-form" novalidate autocomplete="off">
+          <div class="fields">
+            <div class="field">
+              <label class="field-label" for="medication-name">Medication</label>
+              <input class="control" id="medication-name" name="medication-name" type="text" maxlength="80" placeholder="e.g. Ibuprofen" autocomplete="off" autocapitalize="sentences" aria-describedby="medication-name-error" data-error="medication-name-error">
+              <p class="field-error" id="medication-name-error" hidden></p>
+            </div>
+
+            <div class="field">
+              <div class="label-row">
+                <span class="field-label" id="medication-when-label">Time taken</span>
+                <button type="button" class="link-btn" id="medication-now-btn">Now</button>
+              </div>
+              <div class="when-grid" role="group" aria-labelledby="medication-when-label">
+                <input class="control" id="medication-date" name="medication-date" type="date" aria-label="Date taken" aria-describedby="medication-when-error">
+                <input class="control" id="medication-time" name="medication-time" type="time" aria-label="Time taken" aria-describedby="medication-when-error">
+              </div>
+              <p class="field-hint" id="medication-when-hint">Defaults to now. Change the date or time to log an earlier dose.</p>
+              <p class="field-error" id="medication-when-error" hidden></p>
+            </div>
+
+            <div class="field-grid two">
+              <div class="field">
+                <label class="field-label" for="medication-duration">Expected duration <span class="optional">Optional</span></label>
+                <input class="control" id="medication-duration" name="medication-duration" type="text" maxlength="80" placeholder="e.g. 4 hours, 2 days" autocomplete="off">
+              </div>
+              <div class="field">
+                <label class="field-label" for="medication-milligrams">Milligrams <span class="optional">Optional</span></label>
+                <div class="input-suffix-wrap">
+                  <input class="control" id="medication-milligrams" name="medication-milligrams" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 500" aria-describedby="medication-mg-error" data-error="medication-mg-error">
+                  <span class="input-suffix" aria-hidden="true">mg</span>
+                </div>
+                <p class="field-error" id="medication-mg-error" hidden></p>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <p class="save-note">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                <span>Stored on this device</span>
+              </p>
+              <button class="btn btn-primary" type="submit" id="medication-save-btn">
+                Save medication
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section class="log sub-log" aria-labelledby="medication-history-title">
+        <div class="log-head">
+          <div class="log-title-row">
+            <h3 class="section-heading" id="medication-history-title">Medication history</h3>
+            <span class="count" id="medication-count" aria-hidden="true">0</span>
+            <span class="sr-only" id="medication-count-sr">0 entries</span>
+          </div>
+        </div>
+        <p class="log-summary" id="medication-summary" hidden></p>
+        <div class="entries" id="medication-entries" hidden></div>
+        <div class="empty" id="medication-empty">
+          <p class="empty-title">No medications logged yet</p>
+          <p class="empty-copy">Log a medication with the time taken, expected duration, and dose in milligrams.</p>
+        </div>
+      </section>
+    </section>
+
     <!-- ================= Calendar ================= -->
     <section class="view" id="view-calendar" data-view="calendar" tabindex="-1" aria-label="Calendar" hidden>
       <div class="page-head">
@@ -2721,6 +2834,7 @@
             <span><span class="cal-mark s">S</span> Symptoms</span>
             <span><span class="cal-mark p">P</span> Period</span>
             <span><span class="cal-mark f">F</span> Food</span>
+            <span><span class="cal-mark m">M</span> Medications</span>
             <span><span class="cal-mark est">est.</span> Estimated period start</span>
           </div>
           <div class="calendar-scroll">
@@ -2740,6 +2854,7 @@
             <button type="button" class="btn btn-quiet" id="cal-add-symptom">+ Symptom</button>
             <button type="button" class="btn btn-quiet" id="cal-add-period">+ Period</button>
             <button type="button" class="btn btn-quiet" id="cal-add-food">+ Food</button>
+            <button type="button" class="btn btn-quiet" id="cal-add-medication">+ Medication</button>
           </div>
           <div class="day-details" id="calendar-day-details"></div>
         </section>
@@ -2773,6 +2888,10 @@
                 <input type="checkbox" id="docx-include-food">
                 <span class="check-text">Food <span class="check-meta" id="docx-count-food"></span></span>
               </label>
+              <label class="check-row">
+                <input type="checkbox" id="docx-include-medications">
+                <span class="check-text">Medications <span class="check-meta" id="docx-count-medications"></span></span>
+              </label>
             </fieldset>
 
             <div class="field">
@@ -2786,7 +2905,7 @@
                   <svg class="report-select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
                 </span>
               </div>
-              <p class="field-hint">Cycle and food sections are always listed oldest first. Only selected sections that contain data are included.</p>
+              <p class="field-hint">Cycle, food, and medication sections are always listed oldest first. Only selected sections that contain data are included.</p>
             </div>
 
             <p class="field-error" id="docx-export-error" hidden></p>
@@ -2809,7 +2928,7 @@
             <h3 class="composer-title" id="json-export-title">Backup (JSON)</h3>
           </div>
           <div class="panel-body">
-            <p class="panel-copy">Export every section, custom symptom, and saved food in one JSON file. Imports merge with what is already stored here.</p>
+            <p class="panel-copy">Export every section — symptoms, cycle, food, medications, and custom lists — in one JSON file. Imports merge with what is already stored here.</p>
             <div class="export-actions" role="group" aria-label="Backup actions">
               <button class="btn btn-primary" type="button" id="export-btn" title="Download a complete backup as JSON" disabled>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
@@ -2866,20 +2985,25 @@
     const PERIOD_KEY = 'soma.periods.v1';
     const FOOD_KEY = 'soma.food.v1';
     const FOOD_LIBRARY_KEY = 'soma.foods.v1';
+    const MEDICATION_KEY = 'soma.medications.v1';
     const ABOUT_KEY = 'soma.about.seen.v1';
     const MAX_SYMPTOM = 80;
     const MAX_NOTES = 1000;
+    const MAX_MEDICATION = 80;
+    const MAX_DURATION = 80;
     const MAX_CUSTOM_SYMPTOMS = 60;
     const MAX_CUSTOM_FOODS = 100;
     const MAX_FOODS_PER_ENTRY = 30;
     const MAX_REACTIONS_PER_ENTRY = 30;
     const DEFAULT_INTENSITY = 5;
 
-    const ROUTES = ['symptoms', 'cycle', 'food', 'calendar', 'export'];
+    const ROUTES = ['symptoms', 'cycle', 'food', 'medications', 'calendar', 'export'];
+    const ROUTE_ALIASES = { medication: 'medications', meds: 'medications' };
     const ROUTE_TITLES = {
       symptoms: 'Soma · Symptom Log',
       cycle: 'Soma · Cycle',
       food: 'Soma · Food',
+      medications: 'Soma · Medications',
       calendar: 'Soma · Calendar',
       export: 'Soma · Export & Backup'
     };
@@ -3057,6 +3181,24 @@
       foodEntryCount: $('food-entry-count'),
       foodEntryCountSr: $('food-entry-count-sr'),
       foodSummary: $('food-summary'),
+      // Medications
+      medicationForm: $('medication-form'),
+      medicationName: $('medication-name'),
+      medicationNameError: $('medication-name-error'),
+      medicationDate: $('medication-date'),
+      medicationTime: $('medication-time'),
+      medicationNowBtn: $('medication-now-btn'),
+      medicationNowLabel: $('medication-now-label'),
+      medicationWhenError: $('medication-when-error'),
+      medicationDuration: $('medication-duration'),
+      medicationMilligrams: $('medication-milligrams'),
+      medicationMgError: $('medication-mg-error'),
+      medicationSaveBtn: $('medication-save-btn'),
+      medicationEntries: $('medication-entries'),
+      medicationEmpty: $('medication-empty'),
+      medicationCount: $('medication-count'),
+      medicationCountSr: $('medication-count-sr'),
+      medicationSummary: $('medication-summary'),
       // Calendar
       calPrev: $('cal-prev'),
       calNext: $('cal-next'),
@@ -3069,13 +3211,16 @@
       calAddSymptom: $('cal-add-symptom'),
       calAddPeriod: $('cal-add-period'),
       calAddFood: $('cal-add-food'),
+      calAddMedication: $('cal-add-medication'),
       // Export
       docxIncludeSymptoms: $('docx-include-symptoms'),
       docxIncludeCycle: $('docx-include-cycle'),
       docxIncludeFood: $('docx-include-food'),
+      docxIncludeMedications: $('docx-include-medications'),
       docxCountSymptoms: $('docx-count-symptoms'),
       docxCountCycle: $('docx-count-cycle'),
       docxCountFood: $('docx-count-food'),
+      docxCountMedications: $('docx-count-medications'),
       docxExportError: $('docx-export-error'),
       exportDocxBtn: $('export-docx-btn'),
       reportGroup: $('report-group'),
@@ -3113,8 +3258,12 @@
     let selectedLinkedSymptomIds = [];
     let freshFoodId = null;
 
+    let medicationEntries = [];
+    let freshMedicationId = null;
+
     let symptomWhenTouched = false;
     let foodWhenTouched = false;
+    let medicationWhenTouched = false;
 
     let calendarYear = null;
     let calendarMonth = null;
@@ -3595,6 +3744,90 @@
         }
       }
       foodEntries = sorted;
+      return true;
+    }
+
+    /* ---------- Medications storage ---------- */
+
+    function cleanMedicationName(raw) {
+      const collapsed = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim().slice(0, MAX_MEDICATION);
+      if (!collapsed) return '';
+      return collapsed.charAt(0).toUpperCase() + collapsed.slice(1);
+    }
+
+    function formatMilligrams(value) {
+      if (value === null || value === undefined || !Number.isFinite(Number(value))) return '';
+      const n = Math.round(Number(value) * 10000) / 10000;
+      return String(n);
+    }
+
+    function normalizeMedicationMilligrams(raw) {
+      if (raw === null || raw === undefined || raw === '') return null;
+      const n = typeof raw === 'number' ? raw : Number(String(raw).trim());
+      if (!Number.isFinite(n) || n <= 0) return null;
+      return Math.round(n * 10000) / 10000;
+    }
+
+    function normalizeMedication(raw) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+      const rawName = raw.medication !== undefined ? raw.medication : raw.name;
+      const medication = typeof rawName === 'string' ? cleanMedicationName(rawName) : '';
+      if (!medication) return null;
+
+      const timestamp = normalizeTimestamp(raw.timestamp);
+      if (!timestamp) return null;
+
+      const rawDuration = raw.expectedDuration !== undefined ? raw.expectedDuration : raw.duration;
+      const expectedDuration = typeof rawDuration === 'string'
+        ? rawDuration.replace(/\s+/g, ' ').trim().slice(0, MAX_DURATION)
+        : '';
+      const milligrams = normalizeMedicationMilligrams(raw.milligrams);
+      const createdAt = normalizeIso(raw.createdAt, timestamp.iso);
+      const id = typeof raw.id === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(raw.id) ? raw.id : uid();
+
+      return { id, medication, timestamp, expectedDuration, milligrams, createdAt };
+    }
+
+    function sortMedicationsNewestFirst(a, b) {
+      const diff = Date.parse(b.timestamp.iso) - Date.parse(a.timestamp.iso);
+      if (diff !== 0) return diff;
+      return a.createdAt < b.createdAt ? 1 : -1;
+    }
+
+    function readMedications() {
+      if (!storageOK) return [];
+      try {
+        const raw = window.localStorage.getItem(MEDICATION_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        const list = Array.isArray(parsed) ? parsed : parsed && Array.isArray(parsed.entries) ? parsed.entries : parsed && Array.isArray(parsed.medicationEntries) ? parsed.medicationEntries : [];
+        const out = [];
+        const seen = new Set();
+        for (const item of list) {
+          const norm = normalizeMedication(item);
+          if (!norm) continue;
+          if (seen.has(norm.id)) norm.id = uid();
+          seen.add(norm.id);
+          out.push(norm);
+        }
+        return out.sort(sortMedicationsNewestFirst);
+      } catch (err) {
+        console.warn('Soma: could not read saved medications.', err);
+        return [];
+      }
+    }
+
+    function commitMedications(nextEntries) {
+      const sorted = nextEntries.slice().sort(sortMedicationsNewestFirst);
+      if (storageOK) {
+        try {
+          window.localStorage.setItem(MEDICATION_KEY, JSON.stringify({ version: 1, entries: sorted }));
+        } catch (err) {
+          showToast('Could not save — browser storage is full or blocked.', { icon: 'alert', duration: 6000 });
+          return false;
+        }
+      }
+      medicationEntries = sorted;
       return true;
     }
 
@@ -4410,6 +4643,7 @@
       renderActions();
       renderCyclePage();
       renderFoodPage();
+      renderMedicationsPage();
       renderCalendar();
       renderExportView();
     }
@@ -5441,6 +5675,222 @@
       }
     }
 
+    /* ---------- Medications page ---------- */
+
+    function clearMedicationErrors() {
+      setFieldError(els.medicationName, '');
+      setFieldError(els.medicationMilligrams, '');
+      clearWhenError(els.medicationDate, els.medicationTime, els.medicationWhenError);
+    }
+
+    function setMedicationWhenNow() {
+      medicationWhenTouched = false;
+      writeDateTimeInputs(els.medicationDate, els.medicationTime, new Date());
+      clearWhenError(els.medicationDate, els.medicationTime, els.medicationWhenError);
+    }
+
+    function prefillMedicationDate(key) {
+      const date = parseDateKey(key);
+      if (!date) return;
+      const today = todayKey();
+      els.medicationDate.max = today;
+      els.medicationDate.value = key;
+      els.medicationTime.value = key === today ? timeInputValue(new Date()) : '09:00';
+      medicationWhenTouched = true;
+      clearWhenError(els.medicationDate, els.medicationTime, els.medicationWhenError);
+    }
+
+    function resetMedicationForm(options = {}) {
+      els.medicationForm.reset();
+      clearMedicationErrors();
+      setMedicationWhenNow();
+      if (options.focus) els.medicationName.focus({ preventScroll: true });
+    }
+
+    function handleMedicationSubmit(event) {
+      event.preventDefault();
+      clearMedicationErrors();
+      let firstInvalid = null;
+
+      const medication = cleanMedicationName(els.medicationName.value);
+      if (!medication) {
+        setFieldError(els.medicationName, 'Enter a medication name.');
+        firstInvalid = els.medicationName;
+      }
+
+      let milligrams = null;
+      const mgRaw = els.medicationMilligrams.value.trim();
+      if (mgRaw !== '') {
+        const mgValue = Number(mgRaw);
+        if (!Number.isFinite(mgValue) || mgValue <= 0) {
+          setFieldError(els.medicationMilligrams, 'Enter a milligram amount greater than 0.');
+          if (!firstInvalid) firstInvalid = els.medicationMilligrams;
+        } else {
+          milligrams = Math.round(mgValue * 10000) / 10000;
+        }
+      }
+
+      if (firstInvalid) {
+        firstInvalid.focus({ preventScroll: false });
+        return;
+      }
+
+      const when = resolveDateTimeInputs(els.medicationDate, els.medicationTime, els.medicationWhenError, medicationWhenTouched);
+      if (!when) return;
+
+      const entry = {
+        id: uid(),
+        medication,
+        timestamp: timestampFromDate(when),
+        expectedDuration: els.medicationDuration.value.replace(/\s+/g, ' ').trim().slice(0, MAX_DURATION),
+        milligrams,
+        createdAt: new Date().toISOString()
+      };
+
+      if (!commitMedications([entry, ...medicationEntries])) return;
+      freshMedicationId = entry.id;
+      resetMedicationForm({ focus: true });
+      renderAll();
+      if (storageOK) showToast('Medication saved to this browser', { icon: 'check' });
+      else showToast('Medication added for this session only — browser storage is blocked.', { icon: 'alert', duration: 5200 });
+    }
+
+    function buildMedicationEntryNode(entry, isFresh) {
+      const date = new Date(entry.timestamp.iso);
+      const timeText = fmtTime.format(date);
+      const li = el('li', 'entry medication-entry' + (isFresh ? ' is-fresh' : ''));
+      li.dataset.id = entry.id;
+
+      const time = el('time', 'entry-time', timeText);
+      time.dateTime = entry.timestamp.iso;
+      time.title = `Logged ${fmtDate.format(date)} at ${timeText}`;
+
+      const main = el('div', 'entry-main');
+      const titleRow = el('div', 'entry-title-row');
+      titleRow.append(el('h4', 'entry-symptom', entry.medication));
+      if (entry.milligrams !== null) {
+        titleRow.append(el('span', 'meta-chip medication-dose', `${formatMilligrams(entry.milligrams)} mg`));
+      }
+      main.append(titleRow);
+      if (entry.expectedDuration) {
+        const detail = el('p', 'medication-detail');
+        detail.append(el('strong', '', 'Expected duration: '), document.createTextNode(entry.expectedDuration));
+        main.append(detail);
+      }
+
+      const actions = el('div', 'entry-actions');
+      const del = el('button', 'icon-btn entry-delete medication-delete-btn');
+      del.type = 'button';
+      del.dataset.id = entry.id;
+      del.title = 'Delete medication entry';
+      del.setAttribute('aria-label', `Delete ${entry.medication} entry from ${fmtDate.format(date)} at ${timeText}`);
+      del.innerHTML = TRASH_ICON;
+      actions.append(del);
+
+      li.append(time, main, actions);
+      return li;
+    }
+
+    function renderMedicationHistory() {
+      const count = medicationEntries.length;
+      els.medicationCount.textContent = String(count);
+      els.medicationCountSr.textContent = `${count} ${plural(count, 'entry', 'entries')}`;
+      els.medicationEmpty.hidden = count > 0;
+      els.medicationEntries.hidden = count === 0;
+      els.medicationEntries.replaceChildren();
+
+      if (!count) {
+        els.medicationSummary.hidden = true;
+        els.medicationSummary.textContent = '';
+        return;
+      }
+
+      const counts = new Map();
+      for (const entry of medicationEntries) counts.set(entry.medication, (counts.get(entry.medication) || 0) + 1);
+      let topName = '';
+      let topCount = 0;
+      for (const [name, n] of counts) {
+        if (n > topCount) {
+          topName = name;
+          topCount = n;
+        }
+      }
+      els.medicationSummary.textContent = `${count} ${plural(count, 'entry', 'entries')} · Most logged medication: ${topName} (${topCount} of ${count} ${plural(count, 'entry', 'entries')})`;
+      els.medicationSummary.hidden = false;
+
+      const fresh = freshMedicationId;
+      freshMedicationId = null;
+      const frag = document.createDocumentFragment();
+      let currentList = null;
+      let lastKey = '';
+      for (const entry of medicationEntries) {
+        const date = new Date(entry.timestamp.iso);
+        const key = dayKey(date);
+        if (key !== lastKey) {
+          lastKey = key;
+          const group = el('section', 'day-group');
+          const heading = el('h3', 'day-heading');
+          const labels = formatDayHeading(date);
+          const title = el('span', 'day-title', labels.title);
+          const dateEl = el('time', 'day-date', labels.date);
+          dateEl.dateTime = key;
+          heading.append(title, dateEl);
+          group.append(heading);
+          currentList = el('ol', 'entry-list');
+          group.append(currentList);
+          frag.append(group);
+        }
+        currentList.append(buildMedicationEntryNode(entry, entry.id === fresh));
+      }
+      els.medicationEntries.append(frag);
+    }
+
+    function renderMedicationsPage() {
+      renderMedicationHistory();
+    }
+
+    function handleMedicationDelete(id, index, options = {}) {
+      const entry = medicationEntries.find(item => item.id === id);
+      if (!entry) return;
+      if (!commitMedications(medicationEntries.filter(item => item.id !== id))) return;
+
+      freshMedicationId = null;
+      renderAll();
+      showToast('Medication entry deleted', {
+        icon: 'trash',
+        duration: 8000,
+        action: {
+          label: 'Undo',
+          onClick: () => {
+            if (medicationEntries.some(item => item.id === entry.id)) return;
+            if (!commitMedications([entry, ...medicationEntries])) return;
+            freshMedicationId = entry.id;
+            renderAll();
+            showToast('Medication entry restored', { icon: 'check' });
+            if (activeRoute === 'medications') {
+              const buttons = Array.from(els.medicationEntries.querySelectorAll('.medication-delete-btn'));
+              const restored = buttons.find(button => button.dataset.id === entry.id);
+              if (restored) restored.focus({ preventScroll: true });
+            } else if (activeRoute === 'calendar') {
+              focusCalendarSelectedDay();
+            }
+          }
+        }
+      });
+
+      if (options.source === 'calendar') {
+        focusCalendarSelectedDay();
+        return;
+      }
+      const buttons = els.medicationEntries.querySelectorAll('.medication-delete-btn');
+      if (buttons.length) {
+        const target = buttons[Math.min(Math.max(index, 0), buttons.length - 1)];
+        if (target) target.focus({ preventScroll: true });
+      } else {
+        els.medicationName.focus({ preventScroll: true });
+      }
+    }
+
     /* ---------- Calendar ---------- */
 
     function getWeekStartDay() {
@@ -5463,12 +5913,13 @@
     function calendarEventsForMonth(year, month) {
       const map = new Map();
       const get = key => {
-        if (!map.has(key)) map.set(key, { symptoms: [], period: [], foods: [], predicted: false });
+        if (!map.has(key)) map.set(key, { symptoms: [], period: [], foods: [], medications: [], predicted: false });
         return map.get(key);
       };
 
       for (const entry of entries) get(dayKey(new Date(entry.timestamp.iso))).symptoms.push(entry);
       for (const entry of foodEntries) get(dayKey(new Date(entry.timestamp.iso))).foods.push(entry);
+      for (const entry of medicationEntries) get(dayKey(new Date(entry.timestamp.iso))).medications.push(entry);
 
       for (const episode of periodEpisodes) {
         const end = periodEffectiveEnd(episode);
@@ -5500,6 +5951,7 @@
       if (event.symptoms.length) parts.push(`${event.symptoms.length} symptom ${plural(event.symptoms.length, 'entry', 'entries')}`);
       if (event.period.length) parts.push('period day');
       if (event.foods.length) parts.push(`${event.foods.length} food ${plural(event.foods.length, 'entry', 'entries')}`);
+      if (event.medications.length) parts.push(`${event.medications.length} medication ${plural(event.medications.length, 'entry', 'entries')}`);
       let label = `${fmtDateLong.format(date)}. ${parts.length ? parts.join(', ') + '.' : 'No entries.'}`;
       if (event.predicted) label += ' Estimated period start (not logged).';
       return label;
@@ -5531,7 +5983,7 @@
       const firstWeekday = new Date(calendarYear, calendarMonth, 1).getDay();
       const offset = (firstWeekday - weekStart + 7) % 7;
       const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
-      const emptyEvent = { symptoms: [], period: [], foods: [], predicted: false };
+      const emptyEvent = { symptoms: [], period: [], foods: [], medications: [], predicted: false };
 
       const frag = document.createDocumentFragment();
       let cellIndex = 0;
@@ -5574,6 +6026,7 @@
           if (event.symptoms.length) addMark('s', 'S' + (event.symptoms.length > 1 ? event.symptoms.length : ''));
           if (event.period.length) addMark('p', 'P');
           if (event.foods.length) addMark('f', 'F' + (event.foods.length > 1 ? event.foods.length : ''));
+          if (event.medications.length) addMark('m', 'M' + (event.medications.length > 1 ? event.medications.length : ''));
           if (event.predicted) addMark('est', 'est.');
           button.append(markers);
 
@@ -5612,10 +6065,13 @@
       const foods = foodEntries
         .filter(entry => dayKey(new Date(entry.timestamp.iso)) === key)
         .sort((a, b) => Date.parse(a.timestamp.iso) - Date.parse(b.timestamp.iso));
+      const medications = medicationEntries
+        .filter(entry => dayKey(new Date(entry.timestamp.iso)) === key)
+        .sort((a, b) => Date.parse(a.timestamp.iso) - Date.parse(b.timestamp.iso));
       const period = episodesCoveringKey(key).sort((a, b) => a.startDate.localeCompare(b.startDate));
       const estimate = computeCycleEstimate();
       const predicted = estimate.nextKey === key && period.length === 0;
-      return { symptoms, foods, period, predicted };
+      return { symptoms, foods, medications, period, predicted };
     }
 
     function renderCalendarDayPanel() {
@@ -5737,7 +6193,35 @@
         frag.append(group);
       }
 
-      if (!data.period.length && !data.symptoms.length && !data.foods.length && !data.predicted) {
+      if (data.medications.length) {
+        const group = el('div', 'day-subgroup');
+        group.append(el('h4', 'day-section-title', 'Medications'));
+        for (const entry of data.medications) {
+          const entryDate = new Date(entry.timestamp.iso);
+          const timeText = fmtTime.format(entryDate);
+          const item = el('div', 'day-item');
+          const main = el('div', 'day-item-main');
+          const head = el('div', 'day-item-head');
+          head.append(el('span', 'day-item-time', timeText), el('span', '', entry.medication));
+          if (entry.milligrams !== null) head.append(el('span', 'meta-chip', `${formatMilligrams(entry.milligrams)} mg`));
+          main.append(head);
+          if (entry.expectedDuration) main.append(el('p', 'day-item-line', `Expected duration: ${entry.expectedDuration}`));
+
+          const actions = el('div', 'day-item-actions');
+          const del = el('button', 'icon-btn');
+          del.type = 'button';
+          del.dataset.deleteMedication = entry.id;
+          del.title = 'Delete medication entry';
+          del.setAttribute('aria-label', `Delete ${entry.medication} entry from ${fmtDate.format(date)} at ${timeText}`);
+          del.innerHTML = TRASH_ICON;
+          actions.append(del);
+          item.append(main, actions);
+          group.append(item);
+        }
+        frag.append(group);
+      }
+
+      if (!data.period.length && !data.symptoms.length && !data.foods.length && !data.medications.length && !data.predicted) {
         frag.append(el('p', 'day-empty', 'No entries logged for this day.'));
       }
       els.calendarDayDetails.replaceChildren(frag);
@@ -5818,14 +6302,15 @@
     }
 
     function hasAnyStoredData() {
-      return entries.length > 0 || periodEpisodes.length > 0 || foodEntries.length > 0 || customSymptoms.length > 0 || customFoods.length > 0;
+      return entries.length > 0 || periodEpisodes.length > 0 || foodEntries.length > 0 || medicationEntries.length > 0 || customSymptoms.length > 0 || customFoods.length > 0;
     }
 
     function getSelectedDocxSections() {
       return {
         symptoms: els.docxIncludeSymptoms.checked,
         cycle: els.docxIncludeCycle.checked,
-        food: els.docxIncludeFood.checked
+        food: els.docxIncludeFood.checked,
+        medications: els.docxIncludeMedications.checked
       };
     }
 
@@ -5833,11 +6318,13 @@
       els.docxCountSymptoms.textContent = `${entries.length} ${plural(entries.length, 'entry', 'entries')}`;
       els.docxCountCycle.textContent = `${periodEpisodes.length} ${plural(periodEpisodes.length, 'episode', 'episodes')}`;
       els.docxCountFood.textContent = `${foodEntries.length} ${plural(foodEntries.length, 'entry', 'entries')}`;
+      els.docxCountMedications.textContent = `${medicationEntries.length} ${plural(medicationEntries.length, 'entry', 'entries')}`;
       const selected = getSelectedDocxSections();
       const hasSelectedData =
         (selected.symptoms && entries.length > 0) ||
         (selected.cycle && periodEpisodes.length > 0) ||
-        (selected.food && foodEntries.length > 0);
+        (selected.food && foodEntries.length > 0) ||
+        (selected.medications && medicationEntries.length > 0);
       els.exportDocxBtn.disabled = !hasSelectedData;
       els.exportBtn.disabled = !hasAnyStoredData();
       if (hasSelectedData) {
@@ -5858,11 +6345,12 @@
         customFoods: customFoods.slice(),
         entries,
         periodEpisodes,
-        foodEntries
+        foodEntries,
+        medicationEntries
       };
       triggerDownload(JSON.stringify(payload, null, 2), 'application/json', exportFilename(now, 'json'));
 
-      if (periodEpisodes.length || foodEntries.length || customFoods.length) {
+      if (periodEpisodes.length || foodEntries.length || medicationEntries.length || customFoods.length) {
         showToast('Exported full backup as JSON', { icon: 'download' });
       } else {
         const count = entries.length;
@@ -6111,14 +6599,15 @@
 
     function normalizeDocxOptions(options) {
       if (typeof options === 'string') {
-        return { sections: { symptoms: true, cycle: false, food: false }, symptomGroupBy: options };
+        return { sections: { symptoms: true, cycle: false, food: false, medications: false }, symptomGroupBy: options };
       }
       const sections = options && options.sections ? options.sections : {};
       return {
         sections: {
           symptoms: Boolean(sections.symptoms),
           cycle: Boolean(sections.cycle),
-          food: Boolean(sections.food)
+          food: Boolean(sections.food),
+          medications: Boolean(sections.medications)
         },
         symptomGroupBy: options && options.symptomGroupBy === 'location' ? 'location' : 'chronological'
       };
@@ -6129,7 +6618,8 @@
       const includeSymptoms = opts.sections.symptoms && entries.length > 0;
       const includeCycle = opts.sections.cycle && periodEpisodes.length > 0;
       const includeFood = opts.sections.food && foodEntries.length > 0;
-      const includedCount = [includeSymptoms, includeCycle, includeFood].filter(Boolean).length;
+      const includeMedications = opts.sections.medications && medicationEntries.length > 0;
+      const includedCount = [includeSymptoms, includeCycle, includeFood, includeMedications].filter(Boolean).length;
       if (!includedCount) return '';
 
       const byLocation = opts.symptomGroupBy === 'location';
@@ -6238,6 +6728,10 @@
         }
       }
 
+      const medicationOldest = includeMedications
+        ? medicationEntries.slice().sort((a, b) => Date.parse(a.timestamp.iso) - Date.parse(b.timestamp.iso))
+        : [];
+
       if (includeSymptoms && includedCount === 1) {
         // Preserve the original symptom-only report structure.
         body.push(docxParagraph('Symptom Log', 'Title'));
@@ -6254,6 +6748,7 @@
         if (includeSymptoms) sectionBits.push(`Symptoms (${entries.length} ${plural(entries.length, 'entry', 'entries')})`);
         if (includeCycle) sectionBits.push(`Cycle (${periodEpisodes.length} ${plural(periodEpisodes.length, 'episode', 'episodes')})`);
         if (includeFood) sectionBits.push(`Food (${foodEntries.length} ${plural(foodEntries.length, 'entry', 'entries')})`);
+        if (includeMedications) sectionBits.push(`Medications (${medicationEntries.length} ${plural(medicationEntries.length, 'entry', 'entries')})`);
         body.push(docxParagraph(`Sections: ${sectionBits.join(' · ')}`, 'Meta'));
 
         if (includeSymptoms) {
@@ -6279,6 +6774,9 @@
             ? ` · Most logged reaction: ${topReaction} (${topReactionCount} of ${foodEntries.length} ${plural(foodEntries.length, 'entry', 'entries')})`
             : ' · No reactions logged';
           body.push(docxParagraph(foodMeta, 'Meta'));
+        }
+        if (includeMedications) {
+          body.push(docxParagraph(`Medications: ${medicationEntries.length} ${plural(medicationEntries.length, 'entry', 'entries')}`, 'Meta'));
         }
 
         if (includeSymptoms) {
@@ -6336,10 +6834,26 @@
           }
         }
 
+        if (includeMedications) {
+          body.push(docxParagraph('Medications', 'Heading1'));
+          for (const entry of medicationOldest) {
+            const date = new Date(entry.timestamp.iso);
+            const rows = [
+              { label: 'Date & time', value: `${fmtDate.format(date)} · ${fmtTime.format(date)}` },
+              { label: 'Medication', value: entry.medication }
+            ];
+            if (entry.expectedDuration) rows.push({ label: 'Expected duration', value: entry.expectedDuration });
+            if (entry.milligrams !== null) rows.push({ label: 'Milligrams', value: `${formatMilligrams(entry.milligrams)} mg` });
+            body.push(docxEntryTable(rows));
+            body.push(docxParagraph('', 'Spacer'));
+          }
+        }
+
         const footerBits = [];
         if (includeSymptoms) footerBits.push(`${entries.length} ${plural(entries.length, 'entry', 'entries')}`);
         if (includeCycle) footerBits.push(`${periodEpisodes.length} ${plural(periodEpisodes.length, 'episode', 'episodes')}`);
         if (includeFood) footerBits.push(`${foodEntries.length} food ${plural(foodEntries.length, 'entry', 'entries')}`);
+        if (includeMedications) footerBits.push(`${medicationEntries.length} medication ${plural(medicationEntries.length, 'entry', 'entries')}`);
         body.push(docxParagraph(`End of log. ${footerBits.join(' · ')}.`, 'FooterNote'));
       }
 
@@ -6455,10 +6969,11 @@
       const sections = {
         symptoms: selected.symptoms && entries.length > 0,
         cycle: selected.cycle && periodEpisodes.length > 0,
-        food: selected.food && foodEntries.length > 0
+        food: selected.food && foodEntries.length > 0,
+        medications: selected.medications && medicationEntries.length > 0
       };
-      if (!sections.symptoms && !sections.cycle && !sections.food) {
-        els.docxExportError.textContent = (selected.symptoms || selected.cycle || selected.food)
+      if (!sections.symptoms && !sections.cycle && !sections.food && !sections.medications) {
+        els.docxExportError.textContent = (selected.symptoms || selected.cycle || selected.food || selected.medications)
           ? 'The selected sections don’t have any entries yet.'
           : 'Choose at least one section to include.';
         els.docxExportError.hidden = false;
@@ -6473,6 +6988,7 @@
       if (sections.symptoms) bits.push(`${entries.length} ${plural(entries.length, 'entry', 'entries')}`);
       if (sections.cycle) bits.push(`${periodEpisodes.length} ${plural(periodEpisodes.length, 'cycle episode', 'cycle episodes')}`);
       if (sections.food) bits.push(`${foodEntries.length} food ${plural(foodEntries.length, 'entry', 'entries')}`);
+      if (sections.medications) bits.push(`${medicationEntries.length} medication ${plural(medicationEntries.length, 'entry', 'entries')}`);
       showToast(`Exported ${bits.join(' · ')} as a Word document`, { icon: 'download' });
     }
 
@@ -6482,7 +6998,8 @@
         customSymptoms: next.customSymptoms.slice(),
         periodEpisodes: next.periodEpisodes.slice().sort(sortPeriodsNewestFirst),
         foodEntries: next.foodEntries.slice().sort(sortFoodNewestFirst),
-        customFoods: next.customFoods.slice()
+        customFoods: next.customFoods.slice(),
+        medicationEntries: (next.medicationEntries || []).slice().sort(sortMedicationsNewestFirst)
       };
 
       if (storageOK) {
@@ -6491,7 +7008,8 @@
           [SYMPTOM_KEY, { version: 1, custom: sorted.customSymptoms }],
           [PERIOD_KEY, { version: 1, episodes: sorted.periodEpisodes }],
           [FOOD_KEY, { version: 1, entries: sorted.foodEntries }],
-          [FOOD_LIBRARY_KEY, { version: 1, custom: sorted.customFoods }]
+          [FOOD_LIBRARY_KEY, { version: 1, custom: sorted.customFoods }],
+          [MEDICATION_KEY, { version: 1, entries: sorted.medicationEntries }]
         ];
         const backups = payloads.map(([key]) => [key, window.localStorage.getItem(key)]);
         try {
@@ -6513,6 +7031,7 @@
       periodEpisodes = sorted.periodEpisodes;
       foodEntries = sorted.foodEntries;
       customFoods = sorted.customFoods;
+      medicationEntries = sorted.medicationEntries;
       return true;
     }
 
@@ -6545,7 +7064,7 @@
         rawSymptomList = parsed;
       } else if (parsed && typeof parsed === 'object') {
         obj = parsed;
-        const hasSectionArray = Array.isArray(parsed.entries) || Array.isArray(parsed.periodEpisodes) || Array.isArray(parsed.foodEntries);
+        const hasSectionArray = Array.isArray(parsed.entries) || Array.isArray(parsed.periodEpisodes) || Array.isArray(parsed.foodEntries) || Array.isArray(parsed.medicationEntries);
         if (!hasSectionArray) {
           showToast('That file doesn’t look like a Soma log export.', { icon: 'alert' });
           return;
@@ -6558,6 +7077,7 @@
 
       const rawPeriodList = obj && Array.isArray(obj.periodEpisodes) ? obj.periodEpisodes : [];
       const rawFoodList = obj && Array.isArray(obj.foodEntries) ? obj.foodEntries : [];
+      const rawMedicationList = obj && Array.isArray(obj.medicationEntries) ? obj.medicationEntries : [];
       let skipped = 0;
 
       // Merge symptom entries.
@@ -6611,10 +7131,23 @@
         for (const reaction of food.reactions) importedNames.push(reaction);
       }
 
+      // Merge medication entries.
+      const existingMedicationIds = new Set(medicationEntries.map(entry => entry.id));
+      const incomingMedicationIds = new Set();
+      const incomingMedications = [];
+      for (const raw of rawMedicationList) {
+        const norm = normalizeMedication(raw);
+        if (!norm) { skipped += 1; continue; }
+        if (existingMedicationIds.has(norm.id)) { skipped += 1; continue; }
+        if (incomingMedicationIds.has(norm.id)) norm.id = uid();
+        incomingMedicationIds.add(norm.id);
+        incomingMedications.push(norm);
+      }
+
       const importedFoodNames = obj && Array.isArray(obj.customFoods) ? obj.customFoods : [];
       const nextCustom = sanitizeCustomList([...customSymptoms, ...importedNames]);
       const nextFoods = sanitizeFoodList([...customFoods, ...importedFoodNames, ...incomingFoods.flatMap(entry => entry.foods)]);
-      const totalIncoming = incomingEntries.length + incomingPeriods.length + incomingFoods.length;
+      const totalIncoming = incomingEntries.length + incomingPeriods.length + incomingFoods.length + incomingMedications.length;
       const listsChanged = nextCustom.length !== customSymptoms.length || nextFoods.length !== customFoods.length;
 
       if (!totalIncoming && !listsChanged) {
@@ -6633,13 +7166,15 @@
         customSymptoms: nextCustom,
         periodEpisodes: [...periodEpisodes, ...incomingPeriods],
         foodEntries: [...foodEntries, ...incomingFoods],
-        customFoods: nextFoods
+        customFoods: nextFoods,
+        medicationEntries: [...medicationEntries, ...incomingMedications]
       };
       if (!commitImportedData(next)) return;
 
       freshId = null;
       freshCycleId = null;
       freshFoodId = null;
+      freshMedicationId = null;
       selectedLinkedSymptomIds = [];
       renderSymptomChips();
       syncSymptomSelection();
@@ -6651,6 +7186,7 @@
       if (incomingEntries.length) bits.push(`${incomingEntries.length} symptom ${plural(incomingEntries.length, 'entry', 'entries')}`);
       if (incomingPeriods.length) bits.push(`${incomingPeriods.length} ${plural(incomingPeriods.length, 'period', 'periods')}`);
       if (incomingFoods.length) bits.push(`${incomingFoods.length} food ${plural(incomingFoods.length, 'entry', 'entries')}`);
+      if (incomingMedications.length) bits.push(`${incomingMedications.length} medication ${plural(incomingMedications.length, 'entry', 'entries')}`);
       let msg = bits.length ? `Imported ${bits.join(' · ')}` : 'Imported custom lists';
       if (skipped) msg += ` · skipped ${skipped} ${plural(skipped, 'item', 'items')}`;
       showToast(msg, { icon: 'upload', duration: 5200 });
@@ -6665,10 +7201,13 @@
       els.nowLabel.dateTime = now.toISOString();
       els.foodNowLabel.textContent = text;
       els.foodNowLabel.dateTime = now.toISOString();
+      els.medicationNowLabel.textContent = text;
+      els.medicationNowLabel.dateTime = now.toISOString();
 
       const today = todayKey();
       els.symptomDate.max = today;
       els.foodDate.max = today;
+      els.medicationDate.max = today;
       els.cycleStart.max = today;
       els.cycleEnd.max = today;
 
@@ -6678,13 +7217,15 @@
         writeDateTimeInputs(els.foodDate, els.foodTime, now);
         if (previousDate !== els.foodDate.value) renderFoodLinkOptions();
       }
+      if (!medicationWhenTouched) writeDateTimeInputs(els.medicationDate, els.medicationTime, now);
     }
 
     function parseRouteHash() {
       const raw = window.location.hash.replace(/^#/, '');
       if (!raw || raw === 'top') return { route: 'symptoms', params: new URLSearchParams() };
       const parts = raw.split('?');
-      const route = ROUTES.includes(parts[0]) ? parts[0] : 'symptoms';
+      const requested = ROUTE_ALIASES[parts[0]] || parts[0];
+      const route = ROUTES.includes(requested) ? requested : 'symptoms';
       return { route, params: new URLSearchParams(parts.slice(1).join('?')) };
     }
 
@@ -6721,6 +7262,9 @@
         } else if (route === 'food') {
           resetFoodForm();
           prefillFoodDate(dateParam);
+        } else if (route === 'medications') {
+          resetMedicationForm();
+          prefillMedicationDate(dateParam);
         } else if (route === 'cycle') {
           resetCycleForm(dateParam);
         }
@@ -7075,6 +7619,34 @@
         handleFoodDelete(button.dataset.id, all.indexOf(button));
       });
 
+      // Medication form and history
+      els.medicationForm.addEventListener('submit', handleMedicationSubmit);
+      els.medicationForm.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+          event.preventDefault();
+          if (typeof els.medicationForm.requestSubmit === 'function') els.medicationForm.requestSubmit();
+        }
+      });
+      els.medicationName.addEventListener('input', () => setFieldError(els.medicationName, ''));
+      els.medicationMilligrams.addEventListener('input', () => setFieldError(els.medicationMilligrams, ''));
+      els.medicationDate.addEventListener('input', () => {
+        medicationWhenTouched = true;
+        clearWhenError(els.medicationDate, els.medicationTime, els.medicationWhenError);
+      });
+      els.medicationTime.addEventListener('input', () => {
+        medicationWhenTouched = true;
+        clearWhenError(els.medicationDate, els.medicationTime, els.medicationWhenError);
+      });
+      els.medicationNowBtn.addEventListener('click', setMedicationWhenNow);
+      els.medicationEntries.addEventListener('click', event => {
+        const target = event.target;
+        if (!target || typeof target.closest !== 'function') return;
+        const button = target.closest('.medication-delete-btn');
+        if (!button || !els.medicationEntries.contains(button)) return;
+        const all = Array.from(els.medicationEntries.querySelectorAll('.medication-delete-btn'));
+        handleMedicationDelete(button.dataset.id, all.indexOf(button));
+      });
+
       // Calendar
       els.calPrev.addEventListener('click', () => shiftCalendarMonth(-1));
       els.calNext.addEventListener('click', () => shiftCalendarMonth(1));
@@ -7116,6 +7688,12 @@
         if (deleteFood) {
           const id = deleteFood.dataset.deleteFood;
           handleFoodDelete(id, foodEntries.findIndex(entry => entry.id === id), { source: 'calendar' });
+          return;
+        }
+        const deleteMedication = target.closest('[data-delete-medication]');
+        if (deleteMedication) {
+          const id = deleteMedication.dataset.deleteMedication;
+          handleMedicationDelete(id, medicationEntries.findIndex(entry => entry.id === id), { source: 'calendar' });
         }
       });
       els.calAddSymptom.addEventListener('click', () => {
@@ -7130,13 +7708,17 @@
         ensureCalendarState();
         navigate('food', { date: calendarSelectedKey });
       });
+      els.calAddMedication.addEventListener('click', () => {
+        ensureCalendarState();
+        navigate('medications', { date: calendarSelectedKey });
+      });
 
       // Export view
       els.aboutToggle.addEventListener('click', () => {
         setAboutOpen(els.aboutPanel.hidden);
       });
 
-      [els.docxIncludeSymptoms, els.docxIncludeCycle, els.docxIncludeFood].forEach(checkbox => {
+      [els.docxIncludeSymptoms, els.docxIncludeCycle, els.docxIncludeFood, els.docxIncludeMedications].forEach(checkbox => {
         checkbox.addEventListener('change', () => {
           els.docxExportError.textContent = '';
           els.docxExportError.hidden = true;
@@ -7167,7 +7749,7 @@
       });
 
       // Keep other open tabs in sync
-      const syncedKeys = new Set([STORAGE_KEY, SYMPTOM_KEY, PERIOD_KEY, FOOD_KEY, FOOD_LIBRARY_KEY]);
+      const syncedKeys = new Set([STORAGE_KEY, SYMPTOM_KEY, PERIOD_KEY, FOOD_KEY, FOOD_LIBRARY_KEY, MEDICATION_KEY]);
       window.addEventListener('storage', event => {
         if (event.key !== null && !syncedKeys.has(event.key)) return;
         if (!storageOK) return;
@@ -7176,12 +7758,14 @@
         periodEpisodes = readPeriods();
         foodEntries = readFoodEntries();
         customFoods = readFoodLibrary();
+        medicationEntries = readMedications();
         if (selectedSymptom && !findExistingSymptom(selectedSymptom)) selectedSymptom = '';
         if (editingPeriodId && !periodEpisodes.some(episode => episode.id === editingPeriodId)) resetCycleForm();
         lastDeleted = null;
         freshId = null;
         freshCycleId = null;
         freshFoodId = null;
+        freshMedicationId = null;
         if (els.clearDialog.open) els.clearDialog.close();
         renderSymptomChips();
         syncSymptomSelection();
@@ -7208,6 +7792,7 @@
       periodEpisodes = readPeriods();
       foodEntries = readFoodEntries();
       customFoods = readFoodLibrary();
+      medicationEntries = readMedications();
 
       updateNow();
       setInterval(updateNow, 30000);
@@ -7227,6 +7812,8 @@
       syncFoodReactionIntensity();
       updateFoodNotesCount();
       resetFoodForm();
+
+      resetMedicationForm();
 
       ensureCalendarState();
       initAbout();

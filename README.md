@@ -1,12 +1,12 @@
 # Soma — health log
 
-Soma is a self-contained, single-file health log for symptoms, period episodes, and food/reactions. It can be hosted on GitHub Pages. Everything you record is stored in the browser as JSON. There is no backend, no account, no analytics, and no network request after the page loads.
+Soma is a self-contained, single-file health log for symptoms, period episodes, food/reactions, and medications. It can be hosted on GitHub Pages. Everything you record is stored in the browser as JSON. There is no backend, no account, no analytics, and no network request after the page loads.
 
-Open `index.html` to use it. The app uses hash routes: `#symptoms` (default), `#cycle`, `#food`, `#calendar`, and `#export`.
+Open `index.html` to use it. The app uses hash routes: `#symptoms` (default), `#cycle`, `#food`, `#medications`, `#calendar`, and `#export` (`#medication` and `#meds` also open Medications).
 
 ## Features
 
-- **Sections and navigation:** the header links switch between Symptoms, Cycle, Food, Calendar, and Export & backup. Each section has its own title, browser-history entry, and deep link. Back/forward and reloading a section URL work as expected.
+- **Sections and navigation:** the header links switch between Symptoms, Cycle, Food, Medications, Calendar, and Export & backup. Each section has its own title, browser-history entry, and deep link. Back/forward and reloading a section URL work as expected.
 - **About section:** the first time the log is opened in a browser, an **About this log** panel appears at the top. It explains what the tool records, where data is stored, how exports work, and that it is not medical advice. After that first visit the panel stays hidden and can be shown or hidden with the **About** button in the header. The seen state is stored in `localStorage` under `soma.about.seen.v1`, with a `sessionStorage` fallback if `localStorage` is unavailable.
 
 ### Symptoms
@@ -50,25 +50,34 @@ Open `index.html` to use it. The app uses hash routes: `#symptoms` (default), `#
 - **Optional symptom links:** choose symptom entries from the same local day or the adjacent days (±1 day). The candidate list follows the food entry's date and prunes links that no longer fit when the date changes. Deleting a linked symptom entry removes that reference from food entries. If no symptom entries are nearby, the link list explains that.
 - **History:** newest first, with time, foods, meal, reactions and intensity, onset, linked symptoms (time, name, intensity), and notes. A summary reports the entry count and most-logged reaction. Deleting a food entry offers Undo.
 
+### Medications
+
+- **Medication:** required name (up to 80 characters, whitespace-collapsed, first letter capitalised).
+- **Time taken:** date and time pickers defaulting to the current time, with **Now** to reset. Backdating works the same way as symptoms and food; future dates/times and empty dates/times are rejected.
+- **Expected duration:** optional free-text description such as `4 hours`, `2 days`, or `Until finished` (up to 80 characters).
+- **Milligrams:** optional numeric dose in mg (positive numbers, decimals allowed). A non-positive or invalid dose is rejected with an inline error; the field displays a `mg` suffix.
+- **History:** entries are grouped by local day and listed newest first, showing time, medication, dose badge (when set), and expected duration. A summary reports the entry count and most-logged medication. Deleting an entry offers Undo.
+- **Calendar integration:** medication entries appear on the Calendar with an `M` marker (plus `M2`, etc. when more than one entry occurred on that day), in the selected-day panel, and via **+ Medication**, which opens Medications with that date prefilled.
+
 ### Calendar
 
 - **Month view:** shows the current month with weekday headings in the browser's locale and week start. **Previous**, **Next**, and **Today** move between months. Today is marked with `aria-current="date"` and a distinct highlight.
-- **Markers:** each day shows small letter badges, not color alone — `S` (with a count when more than one) for symptom entries, `P` for logged period days, `F` (with a count when more than one) for food entries, and `est.` for the estimated next period start. The estimated marker is shown only when that day is not already part of a logged period. Days also have full accessible names describing the date and counts.
-- **Selected day panel:** shows logged period details (including day number within the episode, flow, cramps, and notes), symptom entries with time, location, intensity, and notes, and food entries with time, foods, reactions, intensity, onset, links, and notes. From here you can delete a symptom or food entry (with Undo), edit a period (opens Cycle in edit mode), or use **+ Symptom**, **+ Period**, and **+ Food** to open that section with the selected date prefilled (at 09:00 for symptom/food forms). Return to Calendar and the previously selected day stays selected.
+- **Markers:** each day shows small letter badges, not color alone — `S` (with a count when more than one) for symptom entries, `P` for logged period days, `F` (with a count when more than one) for food entries, `M` (with a count when more than one) for medication entries, and `est.` for the estimated next period start. The estimated marker is shown only when that day is not already part of a logged period. Days also have full accessible names describing the date and counts.
+- **Selected day panel:** shows logged period details (including day number within the episode, flow, cramps, and notes), symptom entries with time, location, intensity, and notes, food entries with time, foods, reactions, intensity, onset, links, and notes, and medication entries with time, medication, milligrams, and expected duration. From here you can delete a symptom, food, or medication entry (with Undo), edit a period (opens Cycle in edit mode), or use **+ Symptom**, **+ Period**, **+ Food**, and **+ Medication** to open that section with the selected date prefilled (at 09:00 for symptom/food/medication forms on earlier days). Return to Calendar and the previously selected day stays selected.
 - **Keyboard:** arrow keys move between days (crossing month boundaries when needed), `Home`/`End` jump to the start/end of the week, `Page Up`/`Page Down` change month while preserving the day where possible, and roving `tabindex` keeps a single tab stop in the grid.
 
 ### Export and backup
 
-- **Doctor report (DOCX):** choose any combination of **Symptoms** (checked by default), **Cycle**, and **Food** after logging data. Each option shows its current count; **Export DOCX** is disabled when no selected section contains data. Only selected sections with data are included. **Organize symptoms by** selects Chronological (oldest first, grouped by day) or By location (alphabetical location sections); the Cycle and Food sections are always listed oldest first. See [Word (.docx) export](#word-docx-export).
-- **Backup (JSON):** **Export JSON** downloads a complete version 2 backup containing every section, custom symptom list, and saved food list. **Import JSON** merges a backup into the current browser. Imports accept version 2 backups, older version 1 symptom-only exports, partial objects containing any of the section arrays, and raw arrays of symptom entries. Entries are validated and de-duplicated by ID across symptom entries, period episodes, and food entries; custom symptoms, custom foods, and reactions are merged into their shared lists. Links on imported food entries to symptom entries not present after the merge are dropped. Import writes all storage keys atomically: if a write fails, earlier writes are rolled back. Files are limited to 2 MB.
+- **Doctor report (DOCX):** choose any combination of **Symptoms** (checked by default), **Cycle**, **Food**, and **Medications** after logging data. Each option shows its current count; **Export DOCX** is disabled when no selected section contains data. Only selected sections with data are included. **Organize symptoms by** selects Chronological (oldest first, grouped by day) or By location (alphabetical location sections); the Cycle, Food, and Medications sections are always listed oldest first. See [Word (.docx) export](#word-docx-export).
+- **Backup (JSON):** **Export JSON** downloads a complete version 2 backup containing every section, custom symptom list, and saved food list. **Import JSON** merges a backup into the current browser. Imports accept version 2 backups, older version 1 symptom-only exports, partial objects containing any of the section arrays, and raw arrays of symptom entries. Entries are validated and de-duplicated by ID across symptom entries, period episodes, food entries, and medication entries; custom symptoms, custom foods, and reactions are merged into their shared lists. Links on imported food entries to symptom entries not present after the merge are dropped. Import writes all storage keys atomically: if a write fails, earlier writes are rolled back. Files are limited to 2 MB.
 - **Storage handling:** storage writes are checked; if storage is blocked or full, the UI reports it. A blocked browser shows a notice and keeps data for the current session only.
-- **Multi-tab sync:** open tabs refresh from the `storage` event for symptoms, periods, food entries, and custom lists.
-- **Keyboard:** skip link, `Ctrl`/`⌘ + Enter` saves symptom and food entries, `Enter` adds a typed symptom, food, or reaction, and all chips, map regions, selects, dialogs, calendar days, and toast actions are reachable without a pointer.
+- **Multi-tab sync:** open tabs refresh from the `storage` event for symptoms, periods, food entries, medications, and custom lists.
+- **Keyboard:** skip link, `Ctrl`/`⌘ + Enter` saves symptom, food, and medication entries, `Enter` adds a typed symptom, food, or reaction, and all chips, map regions, selects, dialogs, calendar days, and toast actions are reachable without a pointer.
 
 ## Mobile, performance, and accessibility
 
 - One file: CSS, JavaScript, SVG icons, and the body map are inline. No dependencies, build step, web fonts, external images, or third-party scripts.
-- About 287 KB uncompressed, roughly 55 KB gzipped, excluding browser-stored data.
+- About 316 KB uncompressed, roughly 58 KB gzipped, excluding browser-stored data.
 - Responsive layout from 320 px phones through wide desktops, including phone landscape widths. The section navigation wraps on narrow screens; calendar cells, day panels, mode/date/time fields, and export controls reflow without horizontal overflow.
 - On phone-width layouts, form fields use 16 px text so iOS Safari does not zoom the page when a field receives focus. Touch targets are enlarged, custom chips place their delete button beside the chip, and the export controls wrap into full-width rows.
 - The wordmark, body map, chips, and controls use system fonts and SVG; nothing depends on hover to be usable on touch devices.
@@ -222,12 +231,44 @@ Saved under `soma.foods.v1`:
 
 Up to 100 saved foods are stored. Deleting a food updates this list; Undo restores it at its previous position.
 
+### Medication entries
+
+Saved under `soma.medications.v1`:
+
+```json
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "m5e2a1c3-...",
+      "medication": "Ibuprofen",
+      "timestamp": {
+        "iso": "2026-12-18T23:15:00.000Z",
+        "hour": 18,
+        "day": 18,
+        "month": 12,
+        "year": 2026
+      },
+      "expectedDuration": "6 hours",
+      "milligrams": 400,
+      "createdAt": "2026-12-18T23:16:00.000Z"
+    }
+  ]
+}
+```
+
+- `medication` is the required name, trimmed, whitespace-collapsed, and limited to 80 characters.
+- `timestamp` has the same shape and local calendar semantics as symptom entries and supports backdating.
+- `expectedDuration` is an optional string up to 80 characters (`""` when omitted).
+- `milligrams` is a positive number (decimals allowed) or `null` when omitted.
+- Entries are stored newest-first by timestamp. Records missing a medication name or valid timestamp are ignored on load and import.
+
 ### Word (.docx) export
 
 **Export DOCX** downloads `soma-symptom-log-YYYY-MM-DD.docx`.
 
 - **Symptoms only** (the default selection, or any selection where only Symptoms contains data): the document keeps the original symptom-log layout. It starts with `Symptom Log`, the preparation time, entry count, date range, average intensity, most-logged location or number of locations logged, and the selected organization mode. **Chronological** orders entries oldest first under day headings; **By location** groups entries under alphabetical location headings with counts, repeating a multi-location entry under each matching location. Each entry is a two-column table with `Time` or `Date & time`, `Symptom`, `Locations`, `Intensity`, and `Notes` (when present). It ends with the entry count and the disclaimer.
-- **Multiple sections:** when two or more sections are selected (and contain data), the title is `Health Log`, followed by a `Sections:` summary line. The document contains the selected sections in order — `Symptoms`, `Cycle`, `Food` — each with its own heading and summary. Cycle episodes are listed oldest first with `Start date`, `End date` (or ongoing), `Duration`, `Flow`, `Cramps`, a `Cycle interval` row when there is a previous episode, and `Notes`. Food entries are listed oldest first with `Date & time`, `Meal` when set, `Foods`, `Reactions` when present, `Reaction intensity` when set, `Onset` when set, `Linked symptoms` when present, and `Notes`. The footer reports counts for each included section. If Symptoms are included, the selected Chronological or By location organizer is applied and named in the document; Cycle and Food are always oldest first.
+- **Multiple sections:** when two or more sections are selected (and contain data), the title is `Health Log`, followed by a `Sections:` summary line. The document contains the selected sections in order — `Symptoms`, `Cycle`, `Food`, `Medications` — each with its own heading and summary. Cycle episodes are listed oldest first with `Start date`, `End date` (or ongoing), `Duration`, `Flow`, `Cramps`, a `Cycle interval` row when there is a previous episode, and `Notes`. Food entries are listed oldest first with `Date & time`, `Meal` when set, `Foods`, `Reactions` when present, `Reaction intensity` when set, `Onset` when set, `Linked symptoms` when present, and `Notes`. Medication entries are listed oldest first with `Date & time`, `Medication`, `Expected duration` when set, and `Milligrams` when set. The footer reports counts for each included section. If Symptoms are included, the selected Chronological or By location organizer is applied and named in the document; Cycle, Food, and Medications are always oldest first.
 
 Tables use a pale blue-green label column and a main value column. Line breaks in notes are preserved as separate paragraphs in the same cell. Date and time formatting follows the browser's locale, matching on-screen history. The document ends with the disclaimer: “Generated from entries stored in the user's browser. This is a personal record, not a medical assessment.”
 
@@ -247,11 +288,12 @@ The `.docx` is assembled in the browser as a ZIP container with WordprocessingML
   "customFoods": ["Ice cream"],
   "entries": [],
   "periodEpisodes": [],
-  "foodEntries": []
+  "foodEntries": [],
+  "medicationEntries": []
 }
 ```
 
-Exports include every stored section and custom list even when empty. Imports accept this version 2 format, older version 1 exports (symptom entries and custom symptoms only), partial objects containing at least one of `entries`, `periodEpisodes`, or `foodEntries`, and plain arrays of symptom entry objects. Entries with an existing ID are skipped, per section. Timestamps with only `hour`, `day`, `month`, and `year` are accepted and interpreted as the start of that local hour. If an imported entry has a valid ISO timestamp and calendar fields, the fields are recalculated from the instant in the current local timezone so they match what is displayed. Invalid records are skipped and reported. Importing older files leaves missing sections unchanged, so a version 1 import does not erase current cycle or food data, and a fresh browser initialises those sections as empty.
+Exports include every stored section and custom list even when empty. Imports accept this version 2 format, older version 1 exports (symptom entries and custom symptoms only), partial objects containing at least one of `entries`, `periodEpisodes`, `foodEntries`, or `medicationEntries`, and plain arrays of symptom entry objects. Entries with an existing ID are skipped, per section. Timestamps with only `hour`, `day`, `month`, and `year` are accepted and interpreted as the start of that local hour. If an imported entry has a valid ISO timestamp and calendar fields, the fields are recalculated from the instant in the current local timezone so they match what is displayed. Invalid records are skipped and reported. Importing older files leaves missing sections unchanged, so a version 1 import does not erase current cycle, food, or medication data, and a fresh browser initialises those sections as empty.
 
 ### Backups
 
@@ -263,4 +305,4 @@ Current Chrome, Edge, Firefox, and Safari, including iOS Safari and Android Chro
 
 ## Note
 
-Soma is a personal logging tool, not a medical device; it does not diagnose or treat anything. Cycle estimates and food/reaction links are based only on the dates and entries you record and are not medical advice.
+Soma is a personal logging tool, not a medical device; it does not diagnose or treat anything. Cycle estimates, food/reaction links, and medication records are based only on the dates and entries you record and are not medical advice or a prescription/dosing recommendation.
