@@ -2904,9 +2904,14 @@
     const LOCATIONS = [
       { id: 'head', label: 'Head', group: 'Head & neck', views: ['front', 'back'] },
       { id: 'neck', label: 'Neck', group: 'Head & neck', views: ['front', 'back'] },
+      { id: 'eyes', label: 'Eyes', group: 'Head & neck', views: [] },
+      { id: 'nose', label: 'Nose', group: 'Head & neck', views: [] },
+      { id: 'throat', label: 'Throat', group: 'Head & neck', views: [] },
+      { id: 'ears', label: 'Ears', group: 'Head & neck', views: [] },
       { id: 'chest', label: 'Chest', group: 'Torso', views: ['front'] },
       { id: 'abdomen', label: 'Abdomen', group: 'Torso', views: ['front'] },
       { id: 'pelvis', label: 'Pelvis', group: 'Torso', views: ['front'] },
+      { id: 'uterus', label: 'Uterus', group: 'Torso', views: [] },
       { id: 'upper-back', label: 'Upper back', group: 'Torso', views: ['back'] },
       { id: 'lower-back', label: 'Lower back', group: 'Torso', views: ['back'] },
       { id: 'buttocks', label: 'Buttocks', group: 'Torso', views: ['back'] },
@@ -2923,7 +2928,18 @@
       { id: 'shin-left', label: 'Left lower leg', group: 'Legs', views: ['front', 'back'] },
       { id: 'shin-right', label: 'Right lower leg', group: 'Legs', views: ['front', 'back'] },
       { id: 'foot-left', label: 'Left foot', group: 'Legs', views: ['front', 'back'] },
-      { id: 'foot-right', label: 'Right foot', group: 'Legs', views: ['front', 'back'] }
+      { id: 'foot-right', label: 'Right foot', group: 'Legs', views: ['front', 'back'] },
+      { id: 'joints', label: 'Joints', group: 'Joints', views: [] },
+      { id: 'shoulder-left', label: 'Left shoulder', group: 'Joints', views: [] },
+      { id: 'shoulder-right', label: 'Right shoulder', group: 'Joints', views: [] },
+      { id: 'elbow-left', label: 'Left elbow', group: 'Joints', views: [] },
+      { id: 'elbow-right', label: 'Right elbow', group: 'Joints', views: [] },
+      { id: 'wrist-left', label: 'Left wrist', group: 'Joints', views: [] },
+      { id: 'wrist-right', label: 'Right wrist', group: 'Joints', views: [] },
+      { id: 'hip-left', label: 'Left hip', group: 'Joints', views: [] },
+      { id: 'hip-right', label: 'Right hip', group: 'Joints', views: [] },
+      { id: 'ankle-left', label: 'Left ankle', group: 'Joints', views: [] },
+      { id: 'ankle-right', label: 'Right ankle', group: 'Joints', views: [] }
     ];
     // Older entries may still use the single "Left arm" / "Right arm" locations.
     // They remain valid for display, import, export, and grouping, but are no longer offered for new selections.
@@ -2931,7 +2947,7 @@
       { id: 'arm-left', label: 'Left arm', group: 'Arms' },
       { id: 'arm-right', label: 'Right arm', group: 'Arms' }
     ];
-    const GROUP_ORDER = ['Head & neck', 'Torso', 'Arms', 'Legs'];
+    const GROUP_ORDER = ['Head & neck', 'Torso', 'Arms', 'Legs', 'Joints'];
     const LOC_BY_ID = new Map([...LOCATIONS, ...LEGACY_LOCATIONS].map(loc => [loc.id, loc]));
 
     const HUE_STOPS = [158, 152, 146, 222, 220, 218, 216, 4, 2, 0];
