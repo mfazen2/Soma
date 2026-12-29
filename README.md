@@ -76,7 +76,7 @@ Open `index.html` to use it. The app uses hash routes: `#symptoms` (default), `#
 
 ## Mobile, performance, and accessibility
 
-- One file: CSS, JavaScript, SVG icons, and the body map are inline. No dependencies, build step, web fonts, external images, or third-party scripts.
+- One file: CSS, JavaScript, SVG icons, and the body map are inline. No dependencies, build step, web fonts, external images, or third-party scripts. The only extra assets are the Home Screen / web app icons (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`) and `manifest.webmanifest`.
 - About 316 KB uncompressed, roughly 58 KB gzipped, excluding browser-stored data.
 - Responsive layout from 320 px phones through wide desktops, including phone landscape widths. The section navigation wraps on narrow screens; calendar cells, day panels, mode/date/time fields, and export controls reflow without horizontal overflow.
 - On phone-width layouts, form fields use 16 px text so iOS Safari does not zoom the page when a field receives focus. Touch targets are enlarged, custom chips place their delete button beside the chip, and the export controls wrap into full-width rows.
